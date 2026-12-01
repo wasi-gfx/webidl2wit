@@ -23,10 +23,30 @@ interface my-interface {
   }
   resource event {
   }
-  record event-init {  }
-  record predefined-color-space {  }
-  record html-canvas-element {  }
-  record offscreen-canvas {  }
+  /// Dictionary without members, so a placeholder field is added.
+  /// > Empty types, such as records with no fields, are not permitted, to avoid complications in source languages.
+  /// https://github.com/WebAssembly/component-model/blob/main/design/mvp/CanonicalABI.md#element-size
+  record event-init {
+    placeholder: bool,
+  }
+  /// Dictionary without members, so a placeholder field is added.
+  /// > Empty types, such as records with no fields, are not permitted, to avoid complications in source languages.
+  /// https://github.com/WebAssembly/component-model/blob/main/design/mvp/CanonicalABI.md#element-size
+  record predefined-color-space {
+    placeholder: bool,
+  }
+  /// Dictionary without members, so a placeholder field is added.
+  /// > Empty types, such as records with no fields, are not permitted, to avoid complications in source languages.
+  /// https://github.com/WebAssembly/component-model/blob/main/design/mvp/CanonicalABI.md#element-size
+  record html-canvas-element {
+    placeholder: bool,
+  }
+  /// Dictionary without members, so a placeholder field is added.
+  /// > Empty types, such as records with no fields, are not permitted, to avoid complications in source languages.
+  /// https://github.com/WebAssembly/component-model/blob/main/design/mvp/CanonicalABI.md#element-size
+  record offscreen-canvas {
+    placeholder: bool,
+  }
   record gpu-object-descriptor-base {
     label: option<string>,
   }
@@ -480,7 +500,12 @@ interface my-interface {
     format: gpu-texture-format,
     view-dimension: option<gpu-texture-view-dimension>,
   }
-  record gpu-external-texture-binding-layout {  }
+  /// Dictionary without members, so a placeholder field is added.
+  /// > Empty types, such as records with no fields, are not permitted, to avoid complications in source languages.
+  /// https://github.com/WebAssembly/component-model/blob/main/design/mvp/CanonicalABI.md#element-size
+  record gpu-external-texture-binding-layout {
+    placeholder: bool,
+  }
   resource gpu-bind-group {
     label: func() -> string;
     set-label: func(label: string);

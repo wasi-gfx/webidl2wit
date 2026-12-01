@@ -65,6 +65,11 @@ fn record() {
 }
 
 #[test]
+fn empty_dictionary() {
+    compare("empty-dictionary", Default::default());
+}
+
+#[test]
 fn type_() {
     compare("type", Default::default());
 }

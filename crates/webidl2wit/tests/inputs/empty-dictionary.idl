@@ -1,0 +1,19 @@
+dictionary Empty {};
+
+dictionary EmptyParent {};
+
+dictionary EmptyChild : EmptyParent {};
+
+dictionary ChildWithFields : EmptyParent {
+    required double value;
+};
+
+dictionary ChildOfParentWithFields : ChildWithFields {};
+
+dictionary Holder {
+    Empty empty;
+};
+
+interface Device {
+    undefined configure(optional Empty options = {});
+};

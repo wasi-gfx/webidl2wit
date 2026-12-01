@@ -8,7 +8,12 @@ interface my-interface {
   resource event-target {
     as-window: func() -> option<window>;
   }
-  record structured-serialize-options {  }
+  /// Dictionary without members, so a placeholder field is added.
+  /// > Empty types, such as records with no fields, are not permitted, to avoid complications in source languages.
+  /// https://github.com/WebAssembly/component-model/blob/main/design/mvp/CanonicalABI.md#element-size
+  record structured-serialize-options {
+    placeholder: bool,
+  }
   resource window {
     window: func() -> window-proxy;
     self: func() -> window-proxy;

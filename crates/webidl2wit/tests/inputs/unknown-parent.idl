@@ -6,3 +6,7 @@ interface Child : Missing {
 dictionary ChildDict : MissingDict {
     required short fromChild;
 };
+
+dictionary EmptyChildDict : MissingDict {};
+
+dictionary EmptyGrandchildDict : EmptyChildDict {};
