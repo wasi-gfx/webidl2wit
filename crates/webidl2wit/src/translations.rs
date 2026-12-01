@@ -133,6 +133,11 @@ fn handle_unsupported(
     }
 }
 
+const EMPTY_RECORD_FIELD_NAME: &str = "placeholder";
+const EMPTY_RECORD_DOCS: &str = "Dictionary without members, so a placeholder field is added.";
+const EMPTY_RECORD_UNKNOWN_PARENT_DOCS: &str = "Dictionary whose members come from a parent that is not defined, so a placeholder field is added.";
+const EMPTY_RECORD_SPEC: &str = "> Empty types, such as records with no fields, are not permitted, to avoid complications in source languages.\nhttps://github.com/WebAssembly/component-model/blob/main/design/mvp/CanonicalABI.md#element-size";
+
 /// A parent named in an inheritance clause has no definition in the input.
 fn unknown_parent(
     child: &Ident,
@@ -421,7 +426,8 @@ pub fn webidl_to_wit(
     }
 
     state.handle_resource_inheritance()?;
-    state.handle_record_inheritance()?;
+    let records_missing_parent = state.handle_record_inheritance()?;
+    state.fill_empty_records(&records_missing_parent);
 
     params_resources_borrow(&mut state.interface, &resource_names);
 
@@ -1082,7 +1088,8 @@ impl State<'_> {
         Ok(())
     }
 
-    fn handle_record_inheritance(&mut self) -> anyhow::Result<()> {
+    /// Returns the records that have an ancestor that isn't defined, so are missing its fields.
+    fn handle_record_inheritance(&mut self) -> anyhow::Result<HashSet<Ident>> {
         let parents: HashSet<&Ident> = self.record_inheritance_map.values().collect();
         let parents_fields: HashMap<Ident, Vec<Field>> = self
             .interface
@@ -1107,6 +1114,7 @@ impl State<'_> {
             resolve_ancestors(&mut self.record_inheritance_map);
 
         let unsupported_features = self.unsupported_features.clone();
+        let mut records_missing_parent = HashSet::new();
 
         for (child, parents) in ancestors_map {
             let child_fields = self
@@ -1135,6 +1143,7 @@ impl State<'_> {
             for parent in &parents {
                 let Some(parent_fields) = parents_fields.get(parent) else {
                     unknown_parent(&child, parent, &unsupported_features)?;
+                    records_missing_parent.insert(child.clone());
                     continue;
                 };
                 for parent_field in parent_fields {
@@ -1146,7 +1155,30 @@ impl State<'_> {
             }
         }
 
-        Ok(())
+        Ok(records_missing_parent)
+    }
+
+    // > Empty types, such as records with no fields, are not permitted, to avoid complications in source languages.
+    // https://github.com/WebAssembly/component-model/blob/main/design/mvp/CanonicalABI.md#element-size
+    fn fill_empty_records(&mut self, records_missing_parent: &HashSet<Ident>) {
+        for item in self.interface.items_mut() {
+            let InterfaceItem::TypeDef(type_def) = item else {
+                continue;
+            };
+            let description = match records_missing_parent.contains(type_def.name()) {
+                true => EMPTY_RECORD_UNKNOWN_PARENT_DOCS,
+                false => EMPTY_RECORD_DOCS,
+            };
+            let wit_encoder::TypeDefKind::Record(record) = type_def.kind_mut() else {
+                continue;
+            };
+            if record.fields().is_empty() {
+                record
+                    .fields_mut()
+                    .push((EMPTY_RECORD_FIELD_NAME, wit_encoder::Type::Bool).into());
+                type_def.set_docs(Some(format!("{description}\n{EMPTY_RECORD_SPEC}")));
+            }
+        }
     }
 }
 

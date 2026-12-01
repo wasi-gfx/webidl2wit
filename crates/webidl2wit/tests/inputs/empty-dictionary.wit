@@ -1,0 +1,34 @@
+package webidl:my-package-idl;
+
+interface my-interface {
+  /// Dictionary without members, so a placeholder field is added.
+  /// > Empty types, such as records with no fields, are not permitted, to avoid complications in source languages.
+  /// https://github.com/WebAssembly/component-model/blob/main/design/mvp/CanonicalABI.md#element-size
+  record empty {
+    placeholder: bool,
+  }
+  /// Dictionary without members, so a placeholder field is added.
+  /// > Empty types, such as records with no fields, are not permitted, to avoid complications in source languages.
+  /// https://github.com/WebAssembly/component-model/blob/main/design/mvp/CanonicalABI.md#element-size
+  record empty-parent {
+    placeholder: bool,
+  }
+  /// Dictionary without members, so a placeholder field is added.
+  /// > Empty types, such as records with no fields, are not permitted, to avoid complications in source languages.
+  /// https://github.com/WebAssembly/component-model/blob/main/design/mvp/CanonicalABI.md#element-size
+  record empty-child {
+    placeholder: bool,
+  }
+  record child-with-fields {
+    value: f64,
+  }
+  record child-of-parent-with-fields {
+    value: f64,
+  }
+  record holder {
+    empty: option<empty>,
+  }
+  resource device {
+    configure: func(options: option<empty>);
+  }
+}

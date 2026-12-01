@@ -7,4 +7,16 @@ interface my-interface {
   record child-dict {
     from-child: s16,
   }
+  /// Dictionary whose members come from a parent that is not defined, so a placeholder field is added.
+  /// > Empty types, such as records with no fields, are not permitted, to avoid complications in source languages.
+  /// https://github.com/WebAssembly/component-model/blob/main/design/mvp/CanonicalABI.md#element-size
+  record empty-child-dict {
+    placeholder: bool,
+  }
+  /// Dictionary whose members come from a parent that is not defined, so a placeholder field is added.
+  /// > Empty types, such as records with no fields, are not permitted, to avoid complications in source languages.
+  /// https://github.com/WebAssembly/component-model/blob/main/design/mvp/CanonicalABI.md#element-size
+  record empty-grandchild-dict {
+    placeholder: bool,
+  }
 }
