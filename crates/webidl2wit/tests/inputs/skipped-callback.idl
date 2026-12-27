@@ -1,0 +1,65 @@
+callback Listener = undefined (long value);
+
+interface Source {
+    undefined listen(Listener listener);
+    attribute Listener? handler;
+    undefined stop();
+};
+
+dictionary SourceInit {
+    Listener onReady;
+    boolean autoStart = false;
+};
+
+typedef Listener? OptionalListener;
+
+interface Sink {
+    undefined accept(OptionalListener listener);
+    long count();
+};
+
+// Consumers declared ahead of the definitions they refer to.
+interface Early {
+    undefined accept(ListenerChain listener);
+    attribute ListenerAlias? handler;
+    undefined notify(LateListener listener);
+    long count();
+};
+
+typedef ListenerAlias ListenerChain;
+typedef Listener ListenerAlias;
+callback LateListener = undefined ();
+
+callback interface Observer {
+    undefined observe();
+};
+
+interface Registry {
+    constructor(Observer observer);
+    undefined subscribe(Listener... listeners);
+    undefined configure(optional Listener listener, optional long priority);
+    Promise<sequence<Listener>> requests();
+    undefined store(record<DOMString, FrozenArray<Listener>> listeners);
+    undefined nested((long or (boolean or (Listener or DOMString))) input);
+    readonly setlike<Listener>;
+    undefined clear();
+};
+
+callback EventHandlerNonNull = any (Event event);
+typedef EventHandlerNonNull? EventHandler;
+
+interface AudioBuffer {};
+callback DecodeSuccessCallback = undefined (AudioBuffer decodedData);
+callback DecodeErrorCallback = undefined (DOMException error);
+interface BaseAudioContext {
+    Promise<AudioBuffer> decodeAudioData(ArrayBuffer audioData,
+        optional DecodeSuccessCallback? successCallback,
+        optional DecodeErrorCallback? errorCallback);
+    attribute EventHandler onstatechange;
+};
+
+callback AudioWorkletProcessorConstructor = AudioWorkletProcessor (object options);
+interface AudioWorkletGlobalScope {
+    undefined registerProcessor(DOMString name, AudioWorkletProcessorConstructor processorCtor);
+    readonly attribute unsigned long long currentFrame;
+};

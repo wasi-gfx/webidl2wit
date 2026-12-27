@@ -10,6 +10,7 @@
 
 mod borrow_params;
 mod custom_resources;
+mod skipped_callbacks;
 mod translations;
 mod types_;
 

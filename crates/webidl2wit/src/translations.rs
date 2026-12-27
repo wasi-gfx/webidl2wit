@@ -111,6 +111,7 @@ pub(super) struct State<'a> {
     pub waiting_includes: HashMap<String, Vec<Ident>>,
     // TODO: don't treat any as special. Have a set for defined types instead.
     pub any_found: bool,
+    skipped_definitions: HashSet<&'a str>,
     pub resource_inheritance: ResourceInheritance,
     // Using BTreeMap for to keep sorting. Otherwise, parent's `as-child` methods don't keep their order
     resource_inheritance_map: BTreeMap<Ident, Ident>,
@@ -214,6 +215,7 @@ pub fn webidl_to_wit(
         waiting_resource_methods: HashMap::new(),
         waiting_includes: HashMap::new(),
         any_found: false,
+        skipped_definitions: crate::skipped_callbacks::skipped_definitions(&webidl),
         resource_inheritance: options.resource_inheritance,
         resource_inheritance_map: BTreeMap::new(),
         record_inheritance_map: BTreeMap::new(),
@@ -351,6 +353,14 @@ pub fn webidl_to_wit(
                 continue;
             }
             Definition::Typedef(wi_type) => {
+                if state.skipped_definitions.contains(wi_type.identifier.0) {
+                    handle_unsupported(
+                        wi_type.identifier.0,
+                        "typedef of a skipped type",
+                        &state.unsupported_features,
+                    );
+                    continue;
+                }
                 let type_ = state.wi2w_type(&wi_type.type_.type_, false)?;
                 let type_def = wit_encoder::TypeDef::type_(ident_name(wi_type.identifier.0), type_);
                 state.interface.type_def(type_def);
@@ -395,10 +405,18 @@ pub fn webidl_to_wit(
                     .members
                     .body
                     .iter()
-                    .map(|mem| {
+                    .filter_map(|mem| {
+                        if state.references_skipped(&mem.type_) {
+                            handle_unsupported(
+                                format!("{}.{}", dict.identifier.0, mem.identifier.0),
+                                "dictionary member of a skipped type",
+                                &state.unsupported_features,
+                            );
+                            return None;
+                        }
                         let name = ident_name(mem.identifier.0);
                         let ty = state.wi2w_type(&mem.type_, mem.required.is_none()).unwrap();
-                        (name, ty).into()
+                        Some((name, ty).into())
                     })
                     .collect::<Vec<Field>>();
 
@@ -446,12 +464,50 @@ pub fn webidl_to_wit(
 }
 
 impl State<'_> {
+    fn references_skipped(&self, ty: &weedle::types::Type) -> bool {
+        crate::skipped_callbacks::references_skipped(ty, &self.skipped_definitions)
+    }
+
+    fn supported_args<'a, 'idl>(
+        &self,
+        interface: &Ident,
+        name: &str,
+        args: &'a weedle::argument::ArgumentList<'idl>,
+    ) -> Option<&'a [weedle::argument::Argument<'idl>]> {
+        use weedle::argument::Argument;
+        let mut args = args.list.as_slice();
+        // Keep the promise form of e.g. decodeAudioData. Only a trailing run of
+        // optional arguments can be omitted without shifting other positions.
+        while let Some(Argument::Single(arg)) = args.last() {
+            if arg.optional.is_none() || !self.references_skipped(&arg.type_.type_) {
+                break;
+            }
+            handle_unsupported(
+                format!("{interface}.{name} argument {}", arg.identifier.0),
+                "optional argument using a skipped type",
+                &self.unsupported_features,
+            );
+            args = &args[..args.len() - 1];
+        }
+        if args.iter().any(|arg| match arg {
+            Argument::Single(a) => self.references_skipped(&a.type_.type_),
+            Argument::Variadic(a) => self.references_skipped(&a.type_),
+        }) {
+            handle_unsupported(
+                format!("{interface}.{name}"),
+                "argument using a skipped type",
+                &self.unsupported_features,
+            );
+            return None;
+        }
+        Some(args)
+    }
+
     fn function_args(
         &mut self,
-        args: &weedle::argument::ArgumentList,
+        args: &[weedle::argument::Argument],
     ) -> anyhow::Result<wit_encoder::Params> {
         Ok(args
-            .list
             .iter()
             .map(|arg| match arg {
                 weedle::argument::Argument::Variadic(varg) => {
@@ -485,6 +541,26 @@ impl State<'_> {
             false => Funcs::Resource(LinkedHashMap::new()),
         };
         for member in members {
+            use weedle::interface::{InterfaceMember, IterableInterfaceMember};
+            let skipped_item = match member {
+                InterfaceMember::Setlike(set) => self.references_skipped(&set.generics.body.type_),
+                InterfaceMember::Iterable(IterableInterfaceMember::Single(it)) => {
+                    self.references_skipped(&it.generics.body.type_)
+                }
+                InterfaceMember::Iterable(IterableInterfaceMember::Double(it)) => {
+                    self.references_skipped(&it.generics.body.0.type_)
+                        || self.references_skipped(&it.generics.body.2.type_)
+                }
+                _ => false,
+            };
+            if skipped_item {
+                handle_unsupported(
+                    interface_name,
+                    "collection using a skipped type",
+                    &self.unsupported_features,
+                );
+                continue;
+            }
             match member {
                 weedle::interface::InterfaceMember::Const(const_) => {
                     fn const_type_to_wi_type(
@@ -557,6 +633,21 @@ impl State<'_> {
                     continue;
                 }
                 weedle::interface::InterfaceMember::Attribute(attr) => {
+                    // EventHandler attributes lower to streams, even when the input
+                    // includes HTML's typedef of a callback.
+                    let event_handler = matches!(&attr.type_.type_,
+                        weedle::types::Type::Single(weedle::types::SingleType::NonAny(
+                            weedle::types::NonAnyType::Identifier(id)
+                        )) if id.type_.0 == "EventHandler" && id.q_mark.is_none() && attr.identifier.0.starts_with("on")
+                    );
+                    if !event_handler && self.references_skipped(&attr.type_.type_) {
+                        handle_unsupported(
+                            format!("{}.{}", interface_name, attr.identifier.0),
+                            "attribute of a skipped type",
+                            &self.unsupported_features,
+                        );
+                        continue;
+                    }
                     let attr_name = ident_name(attr.identifier.0);
                     let mut attr_type = self.wi2w_type(&attr.type_.type_, false)?;
                     let mut setter_name = attr
@@ -643,7 +734,14 @@ impl State<'_> {
                         }
                         Funcs::Resource(functions) => {
                             let mut function = wit_encoder::ResourceFunc::constructor();
-                            function.set_params(self.function_args(&constructor.args.body)?);
+                            let Some(args) = self.supported_args(
+                                interface_name,
+                                "constructor",
+                                &constructor.args.body,
+                            ) else {
+                                continue;
+                            };
+                            function.set_params(self.function_args(args)?);
                             functions
                                 .entry(Ident::new("constructor"))
                                 .or_insert(vec![])
@@ -653,6 +751,20 @@ impl State<'_> {
                 }
                 weedle::interface::InterfaceMember::Operation(operation) => {
                     if let Some(identifier) = operation.identifier {
+                        if matches!(&operation.return_type, weedle::types::ReturnType::Type(ty) if self.references_skipped(ty))
+                        {
+                            handle_unsupported(
+                                format!("{}.{}", interface_name, identifier.0),
+                                "operation using a skipped type",
+                                &self.unsupported_features,
+                            );
+                            continue;
+                        }
+                        let Some(args) =
+                            self.supported_args(interface_name, identifier.0, &operation.args.body)
+                        else {
+                            continue;
+                        };
                         let function_name = ident_name(identifier.0);
                         let mut async_ = false;
 
@@ -675,7 +787,8 @@ impl State<'_> {
                                 Some(self.wi2w_type(type_, false)?.into())
                             }
                         };
-                        let params = self.function_args(&operation.args.body)?;
+
+                        let params = self.function_args(args)?;
 
                         // TODO: if operation.attributes includes `[Throws]`, make return a result.
                         match &mut functions {
