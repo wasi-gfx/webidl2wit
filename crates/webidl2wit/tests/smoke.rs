@@ -109,6 +109,40 @@ fn webgpu() {
 }
 
 #[test]
+fn iterable() {
+    compare("iterable", Default::default());
+}
+
+#[test]
+fn singleton_iteration() {
+    for (member, expected) in [
+        ("iterable<DOMString>", "values: func() -> list<string>"),
+        (
+            "iterable<DOMString, long>",
+            "entries: func() -> list<tuple<string, s32>>",
+        ),
+        (
+            "readonly setlike<DOMString>",
+            "values: func() -> list<string>",
+        ),
+    ] {
+        let input = format!("interface Collection {{ {member}; }};");
+        let options = ConversionOptions {
+            singleton_interface: Some("Collection".into()),
+            ..Default::default()
+        };
+        let wit = webidl2wit::webidl_to_wit(weedle::parse(&input).unwrap(), options)
+            .unwrap()
+            .to_string();
+        wit_parser::Resolve::new()
+            .push_str("collection.wit", &wit)
+            .unwrap();
+        assert!(wit.contains(expected));
+        assert!(!wit.contains("resource collection"));
+    }
+}
+
+#[test]
 fn console() {
     compare(
         "console",
