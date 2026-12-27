@@ -22,3 +22,11 @@ interface resource {
   DOMString differentReturn(DOMString val);
   undefined differentReturn();
 };
+
+interface AudioParam {};
+interface AudioNode {
+  AudioNode connect(AudioNode destinationNode, optional unsigned long output = 0, optional unsigned long input = 0);
+  undefined connect(AudioParam destinationParam, optional unsigned long output = 0);
+  static undefined load();
+  static Promise<AudioNode> load(DOMString name);
+};

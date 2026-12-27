@@ -72,3 +72,8 @@ This section lists the type conversions between WebIDL and WIT, as implemented b
 | `EventHandler`                  | `stream`                  |
 
 ❓ = Not yet sure how to deal with this type.
+
+Overloads with a common result and calling convention share a parameter
+variant. When the result or async mode differs, the converter emits separate
+functions, suffixed with the first parameter name or `no-args`. Name collisions
+get a numeric suffix (e.g. `read-value-overload2`).

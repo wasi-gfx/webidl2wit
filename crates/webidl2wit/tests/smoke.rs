@@ -121,14 +121,35 @@ fn console() {
 
 #[test]
 fn overloading() {
-    compare(
-        "overloading",
-        ConversionOptions {
-            singleton_interface: Some("overloading".into()),
-            unsupported_features: HandleUnsupported::Warn,
-            ..Default::default()
-        },
-    );
+    compare("overloading", Default::default());
+}
+
+#[test]
+fn singleton_overloads() {
+    let input = "interface Global {
+        undefined read();
+        long read(long value);
+        Promise<long> read(DOMString value);
+        undefined readValue();
+        long status(long id);
+        Promise<long> status(DOMString name);
+    };";
+    let options = ConversionOptions {
+        singleton_interface: Some("Global".into()),
+        ..Default::default()
+    };
+    let wit = webidl2wit::webidl_to_wit(weedle::parse(input).unwrap(), options)
+        .unwrap()
+        .to_string();
+    wit_parser::Resolve::new()
+        .push_str("global.wit", &wit)
+        .unwrap();
+    assert!(wit.contains("read-no-args: func();"));
+    assert!(wit.contains("read-value: func();"));
+    assert!(wit.contains("read-value-overload2: func(value: s32) -> s32;"));
+    assert!(wit.contains("read-value-overload3: async func(value: string) -> s32;"));
+    assert!(wit.contains("status-id: func(id: s32) -> s32;"));
+    assert!(wit.contains("status-name: async func(name: string) -> s32;"));
 }
 
 #[test]

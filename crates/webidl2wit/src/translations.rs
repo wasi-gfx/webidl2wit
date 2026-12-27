@@ -732,6 +732,7 @@ impl State<'_> {
 
         match functions {
             Funcs::Standalone(mut functions) => {
+                let mut names: HashSet<_> = functions.keys().cloned().collect();
                 for (func_name, functions) in &mut functions {
                     if functions.len() > 1 {
                         let variant_name = Ident::new(format!(
@@ -739,15 +740,16 @@ impl State<'_> {
                             interface_name.raw_name(),
                             func_name.raw_name()
                         ));
-                        let result = functions[0].result();
-                        let same_results = functions.iter().all(|f| f.result() == result);
-                        if !same_results {
-                            handle_unsupported(
-                                func_name,
-                                "different results for overloading",
-                                &self.unsupported_features,
-                            );
-                            functions.clear();
+                        let first = &functions[0];
+                        if functions
+                            .iter()
+                            .skip(1)
+                            .any(|f| f.result() != first.result() || f.async_() != first.async_())
+                        {
+                            for f in functions {
+                                let name = overload_name(func_name, f.params(), &mut names);
+                                *f.name_mut() = name;
+                            }
                             continue;
                         }
                         let optional = self
@@ -768,6 +770,7 @@ impl State<'_> {
                 self.interface.items_mut().extend(items);
             }
             Funcs::Resource(mut functions) => {
+                let mut names: HashSet<_> = functions.keys().cloned().collect();
                 for (func_name, functions) in &mut functions {
                     if functions.len() > 1 {
                         let variant_name = Ident::new(format!(
@@ -775,25 +778,14 @@ impl State<'_> {
                             interface_name.raw_name(),
                             func_name.raw_name()
                         ));
-                        if let Some(results) = functions[0].result() {
-                            let same_results = functions.iter().all(|f| match f.kind() {
-                                wit_encoder::ResourceFuncKind::Method(_, _, r) => {
-                                    r.as_ref().is_some_and(|v| v == results)
-                                }
-                                wit_encoder::ResourceFuncKind::Static(_, _, r) => {
-                                    r.as_ref().is_some_and(|v| v == results)
-                                }
-                                wit_encoder::ResourceFuncKind::Constructor(_) => true,
-                            });
-                            if !same_results {
-                                handle_unsupported(
-                                    func_name,
-                                    "different results for overloading",
-                                    &self.unsupported_features,
-                                );
-                                functions.clear();
-                                continue;
+                        let first = &functions[0];
+                        // Compare the entire call shape even when the first result is void.
+                        // Constructors cannot be renamed and always share the same result.
+                        if functions.iter().skip(1).any(|f| f.kind() != first.kind()) {
+                            for f in functions {
+                                f.set_name(overload_name(func_name, f.params(), &mut names));
                             }
+                            continue;
                         }
                         let optional = self
                             .resource_functions_params_to_variant(variant_name.clone(), functions);
@@ -1180,6 +1172,23 @@ impl State<'_> {
             }
         }
     }
+}
+
+// WIT cannot express a result that depends on the selected parameter case.
+// Prefer a readable suffix and disambiguate repeated names and explicit methods.
+fn overload_name(base: &Ident, params: &wit_encoder::Params, names: &mut HashSet<Ident>) -> Ident {
+    let arg = params
+        .items()
+        .first()
+        .map_or("no-args", |(name, _)| name.raw_name());
+    let stem = format!("{}-{arg}", base.raw_name());
+    let mut name = Ident::new(stem.clone());
+    let mut suffix = 2;
+    while !names.insert(name.clone()) {
+        name = Ident::new(format!("{stem}-overload{suffix}"));
+        suffix += 1;
+    }
+    name
 }
 
 pub(super) fn ident_name(src: &str) -> wit_encoder::Ident {
