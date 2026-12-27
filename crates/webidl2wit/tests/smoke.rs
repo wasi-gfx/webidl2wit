@@ -109,6 +109,17 @@ fn webgpu() {
 }
 
 #[test]
+fn maplike() {
+    compare(
+        "maplike",
+        ConversionOptions {
+            singleton_interface: Some("Registry".into()),
+            ..Default::default()
+        },
+    );
+}
+
+#[test]
 fn console() {
     compare(
         "console",

@@ -1,0 +1,11 @@
+interface AudioParam {};
+interface AudioParamMap {
+  readonly maplike<DOMString, AudioParam>;
+};
+interface Cache {
+  maplike<unsigned short, AudioParam>;
+  boolean delete(unsigned short id);
+};
+interface Registry {
+  maplike<DOMString, double?>;
+};
