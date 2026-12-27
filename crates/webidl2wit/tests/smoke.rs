@@ -7,6 +7,17 @@ fn assert_wit_parses(path: &str) {
     resolve
         .push_file(format!("./tests/inputs/{path}.wit"))
         .unwrap();
+
+    // Text parsing accepts empty records, but component binaries cannot contain them.
+    for (_, ty) in resolve.types.iter() {
+        if let wit_parser::TypeDefKind::Record(record) = &ty.kind {
+            assert!(
+                !record.fields.is_empty(),
+                "{path}.wit: empty record {}",
+                ty.name.as_deref().unwrap_or("<anonymous>")
+            );
+        }
+    }
 }
 
 fn compare(path: &str, opts: ConversionOptions) {
