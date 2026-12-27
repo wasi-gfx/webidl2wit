@@ -53,6 +53,7 @@ This section lists the type conversions between WebIDL and WIT, as implemented b
 | `interface`                     | `resource` or `interface` |
 | `callback interface`            | ❓                        |
 | `dictionary`                    | `record`                  |
+| `partial dictionary`            | Fields on the base record |
 | `enum`                          | `enum`                    |
 | `callback`                      | `func`                    |
 | `constructor`                   | `constructor`             |

@@ -185,6 +185,18 @@ pub fn webidl_to_wit(
     }));
     webidl.splice(0..0, prepent);
 
+    // Partial dictionaries extend a dictionary declared elsewhere in the input, possibly later.
+    // Collect their members up front and merge them when the dictionary itself is converted.
+    let mut partial_dictionary_members = LinkedHashMap::<_, Vec<_>>::new();
+    for item in &mut webidl {
+        if let Definition::PartialDictionary(partial) = item {
+            partial_dictionary_members
+                .entry(partial.identifier.0)
+                .or_insert_with(Vec::new)
+                .append(&mut partial.members.body);
+        }
+    }
+
     let mut package = wit_encoder::Package::new(options.package_name);
 
     // We generate a world or every global singleton.
@@ -306,12 +318,8 @@ pub fn webidl_to_wit(
                 );
                 continue;
             }
-            Definition::PartialDictionary(d) => {
-                handle_unsupported(
-                    d.identifier.0,
-                    "partial dictionary",
-                    &state.unsupported_features,
-                );
+            Definition::PartialDictionary(_) => {
+                // Merged into their dictionary above.
                 continue;
             }
             Definition::PartialNamespace(n) => {
@@ -390,7 +398,10 @@ pub fn webidl_to_wit(
                     is_singleton,
                 )?;
             }
-            Definition::Dictionary(dict) => {
+            Definition::Dictionary(mut dict) => {
+                if let Some(mut members) = partial_dictionary_members.remove(dict.identifier.0) {
+                    dict.members.body.append(&mut members);
+                }
                 let fields = dict
                     .members
                     .body
@@ -423,6 +434,17 @@ pub fn webidl_to_wit(
                 state.interface.type_def(type_def);
             }
         }
+    }
+
+    for name in partial_dictionary_members.keys() {
+        if matches!(state.unsupported_features, HandleUnsupported::Bail) {
+            bail!("No dictionary found for partial dictionary {name}");
+        }
+        handle_unsupported(
+            name,
+            "partial dictionary without its dictionary",
+            &state.unsupported_features,
+        );
     }
 
     state.handle_resource_inheritance()?;

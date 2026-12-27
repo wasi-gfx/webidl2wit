@@ -70,6 +70,28 @@ fn empty_dictionary() {
 }
 
 #[test]
+fn partial_dictionary() {
+    compare("partial-dictionary", Default::default());
+}
+
+#[test]
+fn partial_dictionary_without_base() {
+    let source = "partial dictionary Missing { long value; };";
+    let input = || weedle::parse(source).unwrap();
+    let err = webidl2wit::webidl_to_wit(input(), Default::default()).unwrap_err();
+    assert!(err.to_string().contains("Missing"));
+
+    for unsupported_features in [HandleUnsupported::Skip, HandleUnsupported::Warn] {
+        let options = ConversionOptions {
+            unsupported_features,
+            ..Default::default()
+        };
+        let package = webidl2wit::webidl_to_wit(input(), options).unwrap();
+        assert!(!package.to_string().contains("missing"));
+    }
+}
+
+#[test]
 fn type_() {
     compare("type", Default::default());
 }

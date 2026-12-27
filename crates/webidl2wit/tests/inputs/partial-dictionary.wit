@@ -1,0 +1,21 @@
+package webidl:my-package-idl;
+
+interface my-interface {
+  record options {
+    enabled: option<bool>,
+    label: option<string>,
+  }
+  record later {
+    name: string,
+    priority: option<s32>,
+    active: option<bool>,
+  }
+  record child {
+    name: string,
+    priority: option<s32>,
+    active: option<bool>,
+  }
+  record empty {
+    extension: option<string>,
+  }
+}
