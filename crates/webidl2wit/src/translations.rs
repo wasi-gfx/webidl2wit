@@ -523,34 +523,41 @@ impl State<'_> {
                     }
                 }
                 weedle::interface::InterfaceMember::Iterable(iterable) => {
-                    // A value iterable yields its values, a pair iterable its entries:
+                    // Each accessor returns a snapshot of the collection:
                     // `iterable<V>` -> `values: func() -> list<V>`,
-                    // `iterable<K, V>` -> `entries: func() -> list<tuple<K, V>>`.
-                    let (name, item_type) = match iterable {
-                        weedle::interface::IterableInterfaceMember::Single(single) => (
-                            "values",
-                            self.wi2w_type(&single.generics.body.type_, false)?,
-                        ),
+                    // `iterable<K, V>` -> `keys: func() -> list<K>`, `values: func() -> list<V>`,
+                    // and `entries: func() -> list<tuple<K, V>>`.
+                    let accessors = match iterable {
+                        weedle::interface::IterableInterfaceMember::Single(single) => {
+                            let value = self.wi2w_type(&single.generics.body.type_, false)?;
+                            vec![("values", value)]
+                        }
                         weedle::interface::IterableInterfaceMember::Double(double) => {
                             let key = self.wi2w_type(&double.generics.body.0.type_, false)?;
                             let value = self.wi2w_type(&double.generics.body.2.type_, false)?;
-                            ("entries", wit_encoder::Type::tuple([key, value]))
+                            vec![
+                                ("keys", key.clone()),
+                                ("values", value.clone()),
+                                ("entries", wit_encoder::Type::tuple([key, value])),
+                            ]
                         }
                     };
-                    let list = wit_encoder::Type::list(item_type);
-                    let name = Ident::new(name);
-                    match &mut functions {
-                        Funcs::Standalone(functions) => {
-                            let mut function =
-                                wit_encoder::StandaloneFunc::new(name.clone(), false);
-                            function.set_result(Some(list));
-                            functions.insert(name, vec![function]);
-                        }
-                        Funcs::Resource(functions) => {
-                            let mut function =
-                                wit_encoder::ResourceFunc::method(name.clone(), false);
-                            function.set_result(Some(list));
-                            functions.insert(name, vec![function]);
+                    for (name, item_type) in accessors {
+                        let name = Ident::new(name);
+                        let list = wit_encoder::Type::list(item_type);
+                        match &mut functions {
+                            Funcs::Standalone(functions) => {
+                                let mut function =
+                                    wit_encoder::StandaloneFunc::new(name.clone(), false);
+                                function.set_result(Some(list));
+                                functions.insert(name, vec![function]);
+                            }
+                            Funcs::Resource(functions) => {
+                                let mut function =
+                                    wit_encoder::ResourceFunc::method(name.clone(), false);
+                                function.set_result(Some(list));
+                                functions.insert(name, vec![function]);
+                            }
                         }
                     }
                 }
