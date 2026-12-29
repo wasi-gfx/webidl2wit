@@ -548,7 +548,19 @@ impl State<'_> {
                         }
                     };
                     let params = match args {
-                        Some(args) => self.function_args(&args.body)?,
+                        Some(args) => {
+                            // The default async iterator must be callable without arguments.
+                            for arg in &args.body.list {
+                                if let weedle::argument::Argument::Single(arg) = arg {
+                                    anyhow::ensure!(
+                                        arg.optional.is_some(),
+                                        "{interface_name}: async_iterable argument `{}` must be optional",
+                                        arg.identifier.0
+                                    );
+                                }
+                            }
+                            self.function_args(&args.body)?
+                        }
                         None => wit_encoder::Params::empty(),
                     };
                     for (name, item) in accessors {

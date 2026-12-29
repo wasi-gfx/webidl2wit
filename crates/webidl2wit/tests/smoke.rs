@@ -40,6 +40,14 @@ fn async_iterable() {
 }
 
 #[test]
+fn async_iterable_requires_optional_arguments() {
+    let input = fs::read_to_string("./tests/inputs/async-iterable-required.idl").unwrap();
+    let ast = weedle::parse(&input).unwrap();
+    let err = webidl2wit::webidl_to_wit(ast, Default::default()).unwrap_err();
+    assert!(err.to_string().contains("argument `path` must be optional"));
+}
+
+#[test]
 fn enum_() {
     compare("enum", Default::default());
 }

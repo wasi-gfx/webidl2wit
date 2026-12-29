@@ -82,6 +82,7 @@ An `async_iterable<V>` provides `values`; `async_iterable<K, V>` also provides
 `keys` and `entries` (key/value tuples). Each call accepts the declared iterator
 arguments and returns `tuple<stream<T>, future<result<_, string>>>`. Drain the
 stream, then check the future: `ok` means normal completion and `err` reports a
-rejected iteration, even after some items arrived. Hosts should stop producing
+rejected iteration, even after some items arrived. For early exit, drop
+the stream and check the future for cleanup failure. Hosts should stop producing
 when the reader drops the stream. The error string is a diagnostic, not a
 serialized JavaScript exception.
