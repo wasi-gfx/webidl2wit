@@ -75,3 +75,27 @@ This section lists the type conversions between WebIDL and WIT, as implemented b
 | `EventHandler`                  | `stream`                  |
 
 ❓ = Not yet sure how to deal with this type.
+
+### Typed promise rejections (library)
+
+WebIDL's `Promise<T>` has no rejection type. To expose one explicitly, declare
+an enum in the input and select operations by their generated WIT names:
+
+```rust
+use webidl2wit::{webidl_to_wit_with_errors, ErrorMapping};
+
+let policy = [ErrorMapping::Promise {
+    resource: Some("directory"),
+    operation: "remove-entry",
+    error: "access-error",
+}];
+let package = webidl_to_wit_with_errors(definitions, options, &policy)?;
+```
+
+This changes `Promise<undefined>` to an async function returning
+`result<_, access-error>`; a value becomes `result<T, access-error>`.
+Use `resource: None` for singleton functions. Select a method on its declaring
+resource, not on each derived resource. Missing, duplicate, or non-async
+targets and unknown error enums are conversion errors even in skip mode.
+The host supplies the exception-to-case mapping. Promise-valued attributes,
+unselected operations, `webidl_to_wit`, and the CLI keep their existing ABI.
