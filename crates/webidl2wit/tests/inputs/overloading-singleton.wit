@@ -1,0 +1,10 @@
+package webidl:my-package-idl;
+
+interface my-interface {
+  read-no-args: func();
+  read-value-overload2: func(value: s32) -> s32;
+  read-value-overload3: async func(value: string) -> s32;
+  read-value: func();
+  status-id: func(id: s32) -> s32;
+  status-name: async func(name: string) -> s32;
+}

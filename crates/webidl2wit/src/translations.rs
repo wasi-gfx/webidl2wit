@@ -783,6 +783,10 @@ impl State<'_> {
                         // Constructors cannot be renamed and always share the same result.
                         if functions.iter().skip(1).any(|f| f.kind() != first.kind()) {
                             for f in functions {
+                                if matches!(f.kind(), wit_encoder::ResourceFuncKind::Constructor(_))
+                                {
+                                    bail!("A named operation on {interface_name} collides with its constructor");
+                                }
                                 f.set_name(overload_name(func_name, f.params(), &mut names));
                             }
                             continue;

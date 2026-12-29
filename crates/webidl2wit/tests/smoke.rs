@@ -125,31 +125,23 @@ fn overloading() {
 }
 
 #[test]
+fn constructor_collision_is_an_error() {
+    let source =
+        fs::read_to_string("./tests/inputs/overloading-constructor-collision.idl").unwrap();
+    let input = weedle::parse(&source).unwrap();
+    let error = webidl2wit::webidl_to_wit(input, Default::default()).unwrap_err();
+    assert!(error.to_string().contains("constructor"));
+}
+
+#[test]
 fn singleton_overloads() {
-    let input = "interface Global {
-        undefined read();
-        long read(long value);
-        Promise<long> read(DOMString value);
-        undefined readValue();
-        long status(long id);
-        Promise<long> status(DOMString name);
-    };";
-    let options = ConversionOptions {
-        singleton_interface: Some("Global".into()),
-        ..Default::default()
-    };
-    let wit = webidl2wit::webidl_to_wit(weedle::parse(input).unwrap(), options)
-        .unwrap()
-        .to_string();
-    wit_parser::Resolve::new()
-        .push_str("global.wit", &wit)
-        .unwrap();
-    assert!(wit.contains("read-no-args: func();"));
-    assert!(wit.contains("read-value: func();"));
-    assert!(wit.contains("read-value-overload2: func(value: s32) -> s32;"));
-    assert!(wit.contains("read-value-overload3: async func(value: string) -> s32;"));
-    assert!(wit.contains("status-id: func(id: s32) -> s32;"));
-    assert!(wit.contains("status-name: async func(name: string) -> s32;"));
+    compare(
+        "overloading-singleton",
+        ConversionOptions {
+            singleton_interface: Some("Global".into()),
+            ..Default::default()
+        },
+    );
 }
 
 #[test]

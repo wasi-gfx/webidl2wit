@@ -1,0 +1,4 @@
+interface Example {
+    constructor();
+    undefined _constructor(long id);
+};
