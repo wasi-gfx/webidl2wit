@@ -1,0 +1,6 @@
+package webidl:my-package-idl;
+
+interface my-interface {
+  has: func(value: string) -> bool;
+  values: func() -> list<string>;
+}

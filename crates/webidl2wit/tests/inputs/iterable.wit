@@ -1,0 +1,35 @@
+package webidl:my-package-idl;
+
+interface my-interface {
+  resource value-list {
+    length: func() -> u32;
+    values: func() -> list<string>;
+  }
+  resource pair-map {
+    keys: func() -> list<string>;
+    values: func() -> list<s32>;
+    entries: func() -> list<tuple<string, s32>>;
+  }
+  resource file {
+    name: func() -> string;
+  }
+  variant file-or-string {
+    file(borrow<file>),
+    %string(string),
+  }
+  type form-data-entry-value = file-or-string;
+  resource form-data {
+    append: func(name: string, value: form-data-entry-value);
+    keys: func() -> list<string>;
+    values: func() -> list<form-data-entry-value-owned>;
+    entries: func() -> list<tuple<string, form-data-entry-value-owned>>;
+  }
+  resource file-list {
+    values: func() -> list<file>;
+  }
+  variant file-or-string-owned {
+    file(file),
+    %string(string),
+  }
+  type form-data-entry-value-owned = file-or-string-owned;
+}

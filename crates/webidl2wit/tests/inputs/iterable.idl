@@ -1,0 +1,25 @@
+interface ValueList {
+    readonly attribute unsigned long length;
+    iterable<DOMString>;
+};
+
+interface PairMap {
+    iterable<DOMString, long>;
+};
+
+interface File {
+    readonly attribute DOMString name;
+};
+
+typedef (File or USVString) FormDataEntryValue;
+
+// The entry value holds a resource and is used both as a param and as an iterable item,
+// so params must borrow it while the iterable accessors return the owned version.
+interface FormData {
+    undefined append(USVString name, FormDataEntryValue value);
+    iterable<USVString, FormDataEntryValue>;
+};
+
+interface FileList {
+    iterable<File>;
+};

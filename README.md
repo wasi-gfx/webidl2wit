@@ -65,8 +65,11 @@ This section lists the type conversions between WebIDL and WIT, as implemented b
 | Buffer types (e.g. `Int8Array`) | A custom resource         |
 | `FrozenArray<T>`                | `list<T>`                 |
 | `ObservableArray<T>`            | ❓                        |
-| `setlike<T>`                    | Add set methods           |
-| `maplike<K, V>`                 | `map<K, V>`               |
+| `readonly setlike<T>`           | Adds `has` and `values`   |
+| `setlike<T>`                    | Not supported yet         |
+| `iterable<T>`                   | Adds `values`             |
+| `iterable<K, V>`                | Adds `keys`, `values` and `entries` |
+| `maplike<K, V>`                 | Not supported yet         |
 | `namespace`                     | `resource` or `interface` |
 | `typedef`                       | `type`                    |
 | `const`                         | A getter                  |
