@@ -15,7 +15,6 @@ interface my-interface {
     placeholder: bool,
   }
   resource window {
-    window: func() -> window-proxy;
     self: func() -> window-proxy;
     name: func() -> string;
     set-name: func(name: string);
