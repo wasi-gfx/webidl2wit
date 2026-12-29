@@ -484,6 +484,7 @@ impl State<'_> {
             true => Funcs::Standalone(LinkedHashMap::new()),
             false => Funcs::Resource(LinkedHashMap::new()),
         };
+        let mut maplike = None;
         for member in members {
             match member {
                 weedle::interface::InterfaceMember::Const(const_) => {
@@ -534,9 +535,9 @@ impl State<'_> {
                     );
                     continue;
                 }
-                weedle::interface::InterfaceMember::Maplike(_) => {
-                    handle_unsupported(interface_name, "maplike", &self.unsupported_features);
-                    continue;
+                weedle::interface::InterfaceMember::Maplike(map) => {
+                    // Defer defaults until explicit set/delete/clear overrides are known.
+                    maplike = Some(map);
                 }
                 weedle::interface::InterfaceMember::Setlike(setlike) => match &mut functions {
                     Funcs::Standalone(functions) => {
@@ -727,6 +728,53 @@ impl State<'_> {
                         continue;
                     }
                 }
+            }
+        }
+
+        if let Some(map) = maplike {
+            use wit_encoder::{Params, Type};
+            let key = self.wi2w_type(&map.generics.body.0.type_, false)?;
+            let value = self.wi2w_type(&map.generics.body.2.type_, false)?;
+            let mut add = |name: &'static str, params: Params, result: Option<Type>| {
+                let name = Ident::new(name);
+                match &mut functions {
+                    Funcs::Standalone(functions) => {
+                        functions.entry(name.clone()).or_insert_with(|| {
+                            let mut f = StandaloneFunc::new(name, false);
+                            f.set_params(params);
+                            f.set_result(result);
+                            vec![f]
+                        });
+                    }
+                    Funcs::Resource(functions) => {
+                        functions.entry(name.clone()).or_insert_with(|| {
+                            let mut f = ResourceFunc::method(name, false);
+                            f.set_params(params);
+                            f.set_result(result);
+                            vec![f]
+                        });
+                    }
+                }
+            };
+            let key_param = || Params::from(("key", key.clone()));
+            add("size", Params::empty(), Some(Type::U32));
+            add("has", key_param(), Some(Type::Bool));
+            add("get", key_param(), Some(Type::option(value.clone())));
+            add("keys", Params::empty(), Some(Type::list(key.clone())));
+            add("values", Params::empty(), Some(Type::list(value.clone())));
+            add(
+                "entries",
+                Params::empty(),
+                Some(Type::list(Type::tuple([key.clone(), value.clone()]))),
+            );
+            if map.readonly.is_none() {
+                add("clear", Params::empty(), None);
+                add("delete", key_param(), Some(Type::Bool));
+                add(
+                    "set",
+                    Params::from_iter([("key", key), ("value", value)]),
+                    None,
+                );
             }
         }
 

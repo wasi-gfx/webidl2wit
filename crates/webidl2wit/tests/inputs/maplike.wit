@@ -1,0 +1,55 @@
+package webidl:my-package-idl;
+
+interface my-interface {
+  resource audio-param {
+  }
+  resource audio-param-map {
+    size: func() -> u32;
+    has: func(key: string) -> bool;
+    get: func(key: string) -> option<audio-param>;
+    keys: func() -> list<string>;
+    values: func() -> list<audio-param>;
+    entries: func() -> list<tuple<string, audio-param>>;
+  }
+  resource cache {
+    size: func() -> u32;
+    has: func(key: u16) -> bool;
+    get: func(key: u16) -> option<audio-param>;
+    keys: func() -> list<u16>;
+    values: func() -> list<audio-param>;
+    entries: func() -> list<tuple<u16, audio-param>>;
+    clear: func();
+    delete: func(id: u16) -> bool;
+    set: func(key: u16, value: borrow<audio-param>);
+  }
+  size: func() -> u32;
+  has: func(key: string) -> bool;
+  get: func(key: string) -> option<option<f64>>;
+  keys: func() -> list<string>;
+  values: func() -> list<option<f64>>;
+  entries: func() -> list<tuple<string, option<f64>>>;
+  clear: func();
+  delete: func(key: string) -> bool;
+  set: func(key: string, value: option<f64>);
+  variant audio-param-or-string {
+    audio-param(borrow<audio-param>),
+    %string(string),
+  }
+  type setting = audio-param-or-string;
+  resource settings {
+    size: func() -> u32;
+    has: func(key: string) -> bool;
+    get: func(key: string) -> option<setting-owned>;
+    keys: func() -> list<string>;
+    values: func() -> list<setting-owned>;
+    entries: func() -> list<tuple<string, setting-owned>>;
+    clear: func();
+    delete: func(key: string) -> bool;
+    set: func(name: string, setting: setting);
+  }
+  variant audio-param-or-string-owned {
+    audio-param(audio-param),
+    %string(string),
+  }
+  type setting-owned = audio-param-or-string-owned;
+}

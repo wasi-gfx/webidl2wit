@@ -25,6 +25,12 @@ cargo install webidl2wit-cli
 
 ## Type conversions
 
+Maplike interfaces keep their identity. Use `size`, `has`, and `get` for direct
+access, or `keys`, `values`, and `entries` for snapshots in iteration order.
+A missing key returns `none`; a present nullable value can be `some(none)`.
+The default `set` mutates in place without returning a second handle. JavaScript
+iterator objects and callback-based `forEach` aren't generated.
+
 This section lists the type conversions between WebIDL and WIT, as implemented by `webidl2wit`:
 
 | WebIDL type                     | wit type                  |
@@ -65,7 +71,8 @@ This section lists the type conversions between WebIDL and WIT, as implemented b
 | `FrozenArray<T>`                | `list<T>`                 |
 | `ObservableArray<T>`            | ❓                        |
 | `setlike<T>`                    | Add set methods           |
-| `maplike<K, V>`                 | `map<K, V>`               |
+| `readonly maplike<K, V>`        | Lookup and list snapshots |
+| `maplike<K, V>`                 | Also set, delete, clear   |
 | `namespace`                     | `resource` or `interface` |
 | `typedef`                       | `type`                    |
 | `const`                         | A getter                  |
