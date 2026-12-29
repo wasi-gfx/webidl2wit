@@ -47,8 +47,8 @@ when = "2026-12-02"
 trusted-publisher = "github:bytecodealliance/wasm-tools"
 
 [[publisher.weedle]]
-version = "0.13.1"
-when = "2026-02-26"
+version = "0.14.0"
+when = "2026-12-22"
 user-id = 145038
 user-login = "guybedford"
 user-name = "Guy Bedford"
@@ -408,12 +408,6 @@ criteria = "safe-to-deploy"
 version = "0.2.1"
 notes = "Reviewed on https://fxrev.dev/904811"
 aggregated-from = "https://fuchsia.googlesource.com/fuchsia/+/refs/heads/main/third_party/rust_crates/supply-chain/audits.toml?format=TEXT"
-
-[[audits.google.audits.version_check]]
-who = "George Burgess IV <gbiv@google.com>"
-criteria = "safe-to-deploy"
-version = "0.9.4"
-aggregated-from = "https://chromium.googlesource.com/chromiumos/third_party/rust_crates/+/refs/heads/main/cargo-vet/audits.toml?format=TEXT"
 
 [[audits.mozilla.wildcard-audits.unicode-segmentation]]
 who = "Manish Goregaokar <manishsmail@gmail.com>"

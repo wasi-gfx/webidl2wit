@@ -25,31 +25,26 @@ impl State<'_> {
             weedle::types::Type::Union(union) => {
                 optional = optional || union.q_mark.is_some();
 
-                // using a HashSet to get rid of types that are different in WebIDL but are the same in wit.
+                // Use a sorted map to deduplicate types that are different in WebIDL but are the same in wit.
                 // e.g. `(long or DOMString or ByteString)` should not have two sting options.
 
-                let cases = union
-                    .type_
-                    .body
-                    .list
-                    .iter()
-                    .map(|type_| match type_ {
-                        weedle::types::UnionMemberType::Single(type_) => {
-                            let type_ = self.wi_non_any2w(&type_.type_, false).unwrap();
-                            let type_name = type_.to_string();
-                            let type_name = clean_generic(type_name);
-                            (type_name, type_)
-                        }
-                        weedle::types::UnionMemberType::Union(_) => todo!(),
-                    })
-                    .filter(|(type_name, _)| {
-                        let is_nullable = type_name == "undefined" || type_name == "null";
-                        if is_nullable {
-                            optional = true;
-                        }
-                        !is_nullable
-                    })
-                    .collect::<BTreeMap<_, _>>();
+                let mut cases = BTreeMap::new();
+                for member in &union.type_.body.list {
+                    let weedle::types::UnionMemberType::Single(member) = member else {
+                        anyhow::bail!("nested unions are not supported");
+                    };
+                    if matches!(member.type_, weedle::types::NonAnyType::Undefined(_)) {
+                        optional = true;
+                        continue;
+                    }
+                    let ty = self.wi_non_any2w(&member.type_, false)?;
+                    let name = clean_generic(ty.to_string());
+                    if name == "null" {
+                        optional = true;
+                    } else {
+                        cases.insert(name, ty);
+                    }
+                }
 
                 // Only create `Variant` if there's more than one type.
                 if cases.len() == 1 {
@@ -89,6 +84,17 @@ impl State<'_> {
         }
     }
 
+    pub(super) fn wi2w_return_type(
+        &mut self,
+        ty: &weedle::types::Type,
+    ) -> anyhow::Result<Option<wit_encoder::Type>> {
+        use weedle::types::{NonAnyType, SingleType, Type};
+        match ty {
+            Type::Single(SingleType::NonAny(NonAnyType::Undefined(_))) => Ok(None),
+            _ => self.wi2w_type(ty, false).map(Some),
+        }
+    }
+
     // WebIdl non any 2 Wit
     fn wi_non_any2w(
         &mut self,
@@ -96,6 +102,13 @@ impl State<'_> {
         optional: bool,
     ) -> anyhow::Result<wit_encoder::Type> {
         let (type_, q_mark) = match wi {
+            weedle::types::NonAnyType::Undefined(_) => anyhow::bail!("undefined has no WIT value"),
+            weedle::types::NonAnyType::Bigint(_) => {
+                anyhow::bail!("bigint has no lossless WIT integer type")
+            }
+            weedle::types::NonAnyType::AsyncSequence(_) => {
+                anyhow::bail!("async_sequence is not supported")
+            }
             weedle::types::NonAnyType::Boolean(b) => (wit_encoder::Type::Bool, b.q_mark),
             weedle::types::NonAnyType::ByteString(s) => (wit_encoder::Type::String, s.q_mark),
             weedle::types::NonAnyType::DOMString(s) => (wit_encoder::Type::String, s.q_mark),
@@ -136,17 +149,12 @@ impl State<'_> {
                 (type_, ident.q_mark)
             }
             weedle::types::NonAnyType::Promise(promise) => (
-                match &*promise.generics.body {
-                    weedle::types::ReturnType::Undefined(_) => wit_encoder::Type::Future(None),
-                    weedle::types::ReturnType::Type(type_) => {
-                        wit_encoder::Type::Future(Some(Box::new(self.wi2w_type(type_, false)?)))
-                    }
-                },
+                wit_encoder::Type::future(self.wi2w_return_type(&promise.generics.body)?),
                 // Promise doesn't have q_mark. I.e. is not `MayBeNull`
                 None,
             ),
             weedle::types::NonAnyType::Sequence(seq) => {
-                let type_ = self.wi2w_type(&seq.type_.generics.body, false)?;
+                let type_ = self.wi2w_type(&seq.type_.generics.body.type_, false)?;
                 (wit_encoder::Type::list(type_), seq.q_mark)
             }
             weedle::types::NonAnyType::Error(_) => todo!(),
@@ -210,7 +218,7 @@ impl State<'_> {
                 (wit_encoder::Type::named(buffer_source), b.q_mark)
             }
             weedle::types::NonAnyType::FrozenArrayType(a) => {
-                let type_ = self.wi2w_type(&a.type_.generics.body, false)?;
+                let type_ = self.wi2w_type(&a.type_.generics.body.type_, false)?;
                 (wit_encoder::Type::list(type_), a.q_mark)
             }
             weedle::types::NonAnyType::RecordType(r) => {
@@ -218,7 +226,7 @@ impl State<'_> {
                 (wit_encoder::Type::named(record), r.q_mark)
             }
             weedle::types::NonAnyType::ObservableArrayType(a) => {
-                let type_ = self.wi2w_type(&a.type_.generics.body, false)?;
+                let type_ = self.wi2w_type(&a.type_.generics.body.type_, false)?;
                 (wit_encoder::Type::list(type_), a.q_mark)
             }
         };

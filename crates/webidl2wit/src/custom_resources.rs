@@ -527,7 +527,7 @@ impl State<'_> {
         &mut self,
         record: &weedle::types::RecordType<'_>,
     ) -> anyhow::Result<wit_encoder::Ident> {
-        let value = self.wi2w_type(&record.generics.body.2, false)?;
+        let value = self.wi2w_type(&record.generics.body.2.type_, false)?;
 
         let record_name = wit_encoder::Ident::new(clean_generic(format!("record-{value}")));
         if !self.type_def_exists(&record_name) {

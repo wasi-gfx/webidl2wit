@@ -397,10 +397,10 @@ pub fn webidl_to_wit(
                     .iter()
                     .map(|mem| {
                         let name = ident_name(mem.identifier.0);
-                        let ty = state.wi2w_type(&mem.type_, mem.required.is_none()).unwrap();
-                        (name, ty).into()
+                        let ty = state.wi2w_type(&mem.type_.type_, mem.required.is_none())?;
+                        Ok((name, ty).into())
                     })
-                    .collect::<Vec<Field>>();
+                    .collect::<anyhow::Result<Vec<Field>>>()?;
 
                 let record_name = ident_name(dict.identifier.0);
 
@@ -450,24 +450,23 @@ impl State<'_> {
         &mut self,
         args: &weedle::argument::ArgumentList,
     ) -> anyhow::Result<wit_encoder::Params> {
-        Ok(args
-            .list
+        args.list
             .iter()
             .map(|arg| match arg {
                 weedle::argument::Argument::Variadic(varg) => {
                     let name = ident_name(varg.identifier.0);
-                    let type_ = self.wi2w_type(&varg.type_, false).unwrap();
+                    let type_ = self.wi2w_type(&varg.type_, false)?;
                     let type_ = wit_encoder::Type::List(Box::new(type_));
-                    (name, type_)
+                    Ok((name, type_))
                 }
                 weedle::argument::Argument::Single(arg) => {
                     let name = ident_name(arg.identifier.0);
                     let optional = arg.optional.is_some();
-                    let type_ = self.wi2w_type(&arg.type_.type_, optional).unwrap();
-                    (name, type_)
+                    let type_ = self.wi2w_type(&arg.type_.type_, optional)?;
+                    Ok((name, type_))
                 }
             })
-            .collect())
+            .collect()
     }
 
     fn interface_members_to_functions<'b>(
@@ -498,6 +497,7 @@ impl State<'_> {
                             }
                             ConstType::Boolean(t) => Type::Single(SingleType::NonAny(t.into())),
                             ConstType::Byte(t) => Type::Single(SingleType::NonAny(t.into())),
+                            ConstType::Bigint(t) => Type::Single(SingleType::NonAny(t.into())),
                             ConstType::Octet(t) => Type::Single(SingleType::NonAny(t.into())),
                             ConstType::Identifier(t) => Type::Single(SingleType::NonAny(t.into())),
                         }
@@ -654,27 +654,14 @@ impl State<'_> {
                 weedle::interface::InterfaceMember::Operation(operation) => {
                     if let Some(identifier) = operation.identifier {
                         let function_name = ident_name(identifier.0);
-                        let mut async_ = false;
-
-                        // extract type if returns a promise and mark as async
-                        let return_type = match &operation.return_type {
-                            weedle::types::ReturnType::Type(weedle::types::Type::Single(
-                                weedle::types::SingleType::NonAny(
-                                    weedle::types::NonAnyType::Promise(promise),
-                                ),
-                            )) => {
-                                async_ = true;
-                                &promise.generics.body
-                            }
-                            type_ => type_,
+                        // An operation returning a Promise becomes an async function.
+                        let (async_, return_type) = match &operation.return_type {
+                            weedle::types::Type::Single(weedle::types::SingleType::NonAny(
+                                weedle::types::NonAnyType::Promise(promise),
+                            )) => (true, promise.generics.body.as_ref()),
+                            ty => (false, ty),
                         };
-
-                        let results = match return_type {
-                            weedle::types::ReturnType::Undefined(_) => None,
-                            weedle::types::ReturnType::Type(type_) => {
-                                Some(self.wi2w_type(type_, false)?.into())
-                            }
-                        };
+                        let results = self.wi2w_return_type(return_type)?;
                         let params = self.function_args(&operation.args.body)?;
 
                         // TODO: if operation.attributes includes `[Throws]`, make return a result.
