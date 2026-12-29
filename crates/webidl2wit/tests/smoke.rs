@@ -22,6 +22,15 @@ fn compare(path: &str, opts: ConversionOptions) {
     assert_eq!(wit_input, wit_output)
 }
 
+// Parse errors and panics must not pass as expected conversion errors.
+fn compare_error(path: &str, opts: ConversionOptions) {
+    let source = fs::read_to_string(format!("./tests/inputs/{path}.idl")).unwrap();
+    let expected = fs::read_to_string(format!("./tests/inputs/{path}.err")).unwrap();
+    let ast = weedle::parse(&source).unwrap();
+    let err = webidl2wit::webidl_to_wit(ast, opts).unwrap_err();
+    assert_eq!(expected.trim_end(), err.to_string());
+}
+
 #[test]
 fn enum_() {
     compare("enum", Default::default());
@@ -212,8 +221,21 @@ fn unknown_parent() {
 
 #[test]
 fn unknown_parent_is_an_error_when_bailing() {
-    let webidl_input = fs::read_to_string("./tests/inputs/unknown-parent.idl").unwrap();
-    let webidl_ast = weedle::parse(&webidl_input).unwrap();
-    let result = webidl2wit::webidl_to_wit(webidl_ast, Default::default());
-    assert!(result.is_err());
+    compare_error("unknown-parent", Default::default());
+}
+
+#[test]
+fn missing_dictionary_parent() {
+    compare_error("missing-dictionary-parent", Default::default());
+}
+
+#[test]
+fn singleton_constructor() {
+    compare_error(
+        "singleton-constructor",
+        ConversionOptions {
+            singleton_interface: Some("Receiver".into()),
+            ..Default::default()
+        },
+    );
 }

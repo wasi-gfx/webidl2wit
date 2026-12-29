@@ -1,0 +1,3 @@
+dictionary Options : MissingBase {
+    required boolean enabled;
+};
