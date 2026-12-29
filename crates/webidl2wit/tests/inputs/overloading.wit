@@ -5,6 +5,9 @@ interface my-interface {
     single-param: func(params: singleton-single-param-params);
     multiple-params: func(params: singleton-multiple-params-params);
     mixed: func(params: option<singleton-mixed-params>);
+    different-return-val: func(val: s32) -> s32;
+    different-return-val-overload2: func(val: string) -> string;
+    different-return-no-args: func();
   }
   variant singleton-single-param-params {
     str(string),
@@ -22,6 +25,9 @@ interface my-interface {
     single-param: func(params: resource-single-param-params);
     multiple-params: func(params: resource-multiple-params-params);
     mixed: func(params: option<resource-mixed-params>);
+    different-return-val: func(val: s32) -> s32;
+    different-return-val-overload2: func(val: string) -> string;
+    different-return-no-args: func();
   }
   variant resource-single-param-params {
     str(string),
@@ -34,5 +40,13 @@ interface my-interface {
   variant resource-mixed-params {
     one(s32),
     one-two(tuple<s32, s32>),
+  }
+  resource audio-param {
+  }
+  resource audio-node {
+    connect-destination-node: func(destination-node: borrow<audio-node>, output: option<u32>, input: option<u32>) -> audio-node;
+    connect-destination-param: func(destination-param: borrow<audio-param>, output: option<u32>);
+    load-no-args: static func();
+    load-name: static async func(name: string) -> audio-node;
   }
 }

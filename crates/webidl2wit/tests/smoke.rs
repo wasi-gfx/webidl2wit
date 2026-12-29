@@ -121,11 +121,24 @@ fn console() {
 
 #[test]
 fn overloading() {
+    compare("overloading", Default::default());
+}
+
+#[test]
+fn constructor_collision_is_an_error() {
+    let source =
+        fs::read_to_string("./tests/inputs/overloading-constructor-collision.idl").unwrap();
+    let input = weedle::parse(&source).unwrap();
+    let error = webidl2wit::webidl_to_wit(input, Default::default()).unwrap_err();
+    assert!(error.to_string().contains("constructor"));
+}
+
+#[test]
+fn singleton_overloads() {
     compare(
-        "overloading",
+        "overloading-singleton",
         ConversionOptions {
-            singleton_interface: Some("overloading".into()),
-            unsupported_features: HandleUnsupported::Warn,
+            singleton_interface: Some("Global".into()),
             ..Default::default()
         },
     );

@@ -1,0 +1,8 @@
+interface Global {
+    undefined read();
+    long read(long value);
+    Promise<long> read(DOMString value);
+    undefined readValue();
+    long status(long id);
+    Promise<long> status(DOMString name);
+};

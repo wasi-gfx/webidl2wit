@@ -23,6 +23,13 @@ webidl2wit = "0.1.0"
 cargo install webidl2wit-cli
 ```
 
+## Overloads
+
+Overloads with a common result and calling convention share a parameter
+variant. When the result or async mode differs, the converter emits separate
+functions, suffixed with the first parameter name or `no-args`. Name collisions
+get a numeric suffix (e.g. `read-value-overload2`).
+
 ## Type conversions
 
 This section lists the type conversions between WebIDL and WIT, as implemented by `webidl2wit`:
