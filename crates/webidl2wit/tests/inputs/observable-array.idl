@@ -1,0 +1,13 @@
+interface SpeechRecognitionPhrase {
+    constructor(DOMString phrase, optional float boost = 1.0);
+    readonly attribute DOMString phrase;
+    readonly attribute float boost;
+};
+
+interface SpeechRecognition {
+    attribute ObservableArray<SpeechRecognitionPhrase> phrases;
+};
+
+interface LabelStore {
+    readonly attribute ObservableArray<DOMString?> labels;
+};

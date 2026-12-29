@@ -217,7 +217,10 @@ impl State<'_> {
                 let record = self.add_record(&r.type_)?;
                 (wit_encoder::Type::named(record), r.q_mark)
             }
-            weedle::types::NonAnyType::ObservableArrayType(_) => todo!(),
+            weedle::types::NonAnyType::ObservableArrayType(a) => {
+                let type_ = self.wi2w_type(&a.type_.generics.body, false)?;
+                (wit_encoder::Type::list(type_), a.q_mark)
+            }
         };
 
         Ok(match optional || q_mark.is_some() {

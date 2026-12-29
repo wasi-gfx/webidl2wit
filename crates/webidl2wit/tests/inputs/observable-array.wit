@@ -1,0 +1,16 @@
+package webidl:my-package-idl;
+
+interface my-interface {
+  resource speech-recognition-phrase {
+    constructor(phrase: string, boost: option<f32>);
+    phrase: func() -> string;
+    boost: func() -> f32;
+  }
+  resource speech-recognition {
+    phrases: func() -> list<speech-recognition-phrase>;
+    set-phrases: func(phrases: list<borrow<speech-recognition-phrase>>);
+  }
+  resource label-store {
+    labels: func() -> list<option<string>>;
+  }
+}

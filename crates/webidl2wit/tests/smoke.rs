@@ -23,6 +23,11 @@ fn compare(path: &str, opts: ConversionOptions) {
 }
 
 #[test]
+fn observable_array() {
+    compare("observable-array", Default::default());
+}
+
+#[test]
 fn enum_() {
     compare("enum", Default::default());
 }

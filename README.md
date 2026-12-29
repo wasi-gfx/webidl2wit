@@ -63,7 +63,7 @@ This section lists the type conversions between WebIDL and WIT, as implemented b
 | `or` (union)                    | `variant`                 |
 | Buffer types (e.g. `Int8Array`) | A custom resource         |
 | `FrozenArray<T>`                | `list<T>`                 |
-| `ObservableArray<T>`            | ❓                        |
+| `ObservableArray<T>`            | `list<T>` snapshot        |
 | `setlike<T>`                    | Add set methods           |
 | `maplike<K, V>`                 | `map<K, V>`               |
 | `namespace`                     | `resource` or `interface` |
@@ -72,3 +72,7 @@ This section lists the type conversions between WebIDL and WIT, as implemented b
 | `EventHandler`                  | `stream`                  |
 
 ❓ = Not yet sure how to deal with this type.
+
+An `ObservableArray<T>` getter returns a snapshot. Assign the replacement list
+through the setter on writable attributes; editing a local list does not mutate
+the host array. The host implements any Web IDL set/delete steps on assignment.
