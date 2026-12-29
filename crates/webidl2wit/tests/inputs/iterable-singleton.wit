@@ -1,0 +1,7 @@
+package webidl:my-package-idl;
+
+interface my-interface {
+  keys: func() -> list<string>;
+  values: func() -> list<s32>;
+  entries: func() -> list<tuple<string, s32>>;
+}

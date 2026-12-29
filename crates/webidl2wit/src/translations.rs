@@ -522,9 +522,44 @@ impl State<'_> {
                         }
                     }
                 }
-                weedle::interface::InterfaceMember::Iterable(_) => {
-                    handle_unsupported(interface_name, "iterable", &self.unsupported_features);
-                    continue;
+                weedle::interface::InterfaceMember::Iterable(iterable) => {
+                    // Each accessor returns a snapshot of the collection:
+                    // `iterable<V>` -> `values: func() -> list<V>`,
+                    // `iterable<K, V>` -> `keys: func() -> list<K>`, `values: func() -> list<V>`,
+                    // and `entries: func() -> list<tuple<K, V>>`.
+                    let accessors = match iterable {
+                        weedle::interface::IterableInterfaceMember::Single(single) => {
+                            let value = self.wi2w_type(&single.generics.body.type_, false)?;
+                            vec![("values", value)]
+                        }
+                        weedle::interface::IterableInterfaceMember::Double(double) => {
+                            let key = self.wi2w_type(&double.generics.body.0.type_, false)?;
+                            let value = self.wi2w_type(&double.generics.body.2.type_, false)?;
+                            vec![
+                                ("keys", key.clone()),
+                                ("values", value.clone()),
+                                ("entries", wit_encoder::Type::tuple([key, value])),
+                            ]
+                        }
+                    };
+                    for (name, item_type) in accessors {
+                        let name = Ident::new(name);
+                        let list = wit_encoder::Type::list(item_type);
+                        match &mut functions {
+                            Funcs::Standalone(functions) => {
+                                let mut function =
+                                    wit_encoder::StandaloneFunc::new(name.clone(), false);
+                                function.set_result(Some(list));
+                                functions.insert(name, vec![function]);
+                            }
+                            Funcs::Resource(functions) => {
+                                let mut function =
+                                    wit_encoder::ResourceFunc::method(name.clone(), false);
+                                function.set_result(Some(list));
+                                functions.insert(name, vec![function]);
+                            }
+                        }
+                    }
                 }
                 weedle::interface::InterfaceMember::AsyncIterable(_) => {
                     handle_unsupported(
@@ -920,10 +955,16 @@ impl State<'_> {
             let name = ident_name("has");
             functions.insert(name.clone(), {
                 let mut func = wit_encoder::ResourceFunc::method(name, false);
-                func.set_params(("value", generic_type));
+                func.set_params(("value", generic_type.clone()));
                 func.set_result(Some(wit_encoder::Type::Bool));
                 func
             });
+        }
+        {
+            let name = ident_name("values");
+            let mut func = wit_encoder::ResourceFunc::method(name.clone(), false);
+            func.set_result(Some(wit_encoder::Type::list(generic_type)));
+            functions.insert(name, func);
         }
         Ok(functions)
     }
@@ -941,10 +982,16 @@ impl State<'_> {
             let name = ident_name("has");
             functions.insert(name.clone(), {
                 let mut func = wit_encoder::StandaloneFunc::new(name, false);
-                func.set_params(("value", generic_type));
+                func.set_params(("value", generic_type.clone()));
                 func.set_result(Some(wit_encoder::Type::Bool));
                 func
             });
+        }
+        {
+            let name = ident_name("values");
+            let mut func = wit_encoder::StandaloneFunc::new(name.clone(), false);
+            func.set_result(Some(wit_encoder::Type::list(generic_type)));
+            functions.insert(name, func);
         }
         Ok(functions)
     }

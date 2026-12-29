@@ -85,9 +85,11 @@ interface my-interface {
   }
   resource gpu-supported-features {
     has: func(value: string) -> bool;
+    values: func() -> list<string>;
   }
   resource wgsl-language-features {
     has: func(value: string) -> bool;
+    values: func() -> list<string>;
   }
   resource gpu-adapter-info {
     vendor: func() -> string;

@@ -109,6 +109,33 @@ fn webgpu() {
 }
 
 #[test]
+fn iterable() {
+    compare("iterable", Default::default());
+}
+
+#[test]
+fn iterable_singleton() {
+    compare(
+        "iterable-singleton",
+        ConversionOptions {
+            singleton_interface: Some("Collection".into()),
+            ..Default::default()
+        },
+    );
+}
+
+#[test]
+fn setlike_singleton() {
+    compare(
+        "setlike-singleton",
+        ConversionOptions {
+            singleton_interface: Some("Collection".into()),
+            ..Default::default()
+        },
+    );
+}
+
+#[test]
 fn console() {
     compare(
         "console",
