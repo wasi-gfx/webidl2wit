@@ -1,0 +1,16 @@
+interface AudioContext {
+    constructor();
+    Promise<undefined> resume();
+};
+
+interface AudioWorkletNode {
+    constructor(AudioContext context, DOMString name);
+};
+
+interface OfflineNode : AudioWorkletNode {};
+
+interface ImageDecoder {
+    constructor(DOMString type);
+};
+
+enum AudioError { "not-supported", "quota-exceeded" };

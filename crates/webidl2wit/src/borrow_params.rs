@@ -294,7 +294,14 @@ fn get_all_named_with_resources_from_type<'a>(
         Type::Option(type_) => {
             get_all_named_with_resources_from_type(type_, interface, resource_names, checked)
         }
-        Type::Result(_result) => todo!(),
+        Type::Result(result) => result
+            .get_ok()
+            .iter()
+            .chain(result.get_err())
+            .flat_map(|ty| {
+                get_all_named_with_resources_from_type(ty, interface, resource_names, checked)
+            })
+            .collect(),
         Type::List(type_) => {
             get_all_named_with_resources_from_type(type_, interface, resource_names, checked)
         }
@@ -516,7 +523,14 @@ fn replace_all_named_returns_with_owned(interface: &mut Interface, to_rename: &H
             Type::Option(type_) => {
                 postfix_named_type(type_, to_rename);
             }
-            Type::Result(_result) => todo!(),
+            Type::Result(result) => {
+                if let Some(ok) = result.get_ok_mut() {
+                    postfix_named_type(ok, to_rename);
+                }
+                if let Some(err) = result.get_err_mut() {
+                    postfix_named_type(err, to_rename);
+                }
+            }
             Type::List(type_) => {
                 postfix_named_type(type_, to_rename);
             }

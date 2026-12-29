@@ -1,0 +1,20 @@
+package webidl:my-package-idl;
+
+interface my-interface {
+  resource audio-context {
+    constructor() -> result<audio-context, audio-error>;
+    resume: async func() -> result<_, audio-error>;
+  }
+  resource audio-worklet-node {
+    constructor(context: borrow<audio-context>, name: string) -> result<audio-worklet-node, audio-error>;
+  }
+  resource offline-node {
+  }
+  resource image-decoder {
+    constructor(%type: string);
+  }
+  enum audio-error {
+    not-supported,
+    quota-exceeded,
+  }
+}
