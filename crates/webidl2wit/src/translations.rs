@@ -121,16 +121,17 @@ fn handle_unsupported(
     name: impl fmt::Display,
     feature: &str,
     handle_unsupported: &HandleUnsupported,
-) {
+) -> anyhow::Result<()> {
     match handle_unsupported {
         HandleUnsupported::Bail => {
-            todo!("WebIDL feature [{feature}] for item [{name}] is unsupported")
+            bail!("WebIDL feature [{feature}] for item [{name}] is unsupported")
         }
         HandleUnsupported::Skip => {}
         HandleUnsupported::Warn => {
             eprintln!("WARN: Skipping {} as {} is unsupported", name, feature);
         }
     }
+    Ok(())
 }
 
 const EMPTY_RECORD_FIELD_NAME: &str = "placeholder";
@@ -253,7 +254,7 @@ pub fn webidl_to_wit(
     for item in webidl {
         match item {
             Definition::Callback(c) => {
-                handle_unsupported(c.identifier.0, "callback", &state.unsupported_features);
+                handle_unsupported(c.identifier.0, "callback", &state.unsupported_features)?;
                 continue;
             }
             Definition::CallbackInterface(c) => {
@@ -261,7 +262,7 @@ pub fn webidl_to_wit(
                     c.identifier.0,
                     "callback interface",
                     &state.unsupported_features,
-                );
+                )?;
                 continue;
             }
             Definition::InterfaceMixin(mixin) => {
@@ -315,7 +316,7 @@ pub fn webidl_to_wit(
                     m.identifier.0,
                     "partial interface mixin",
                     &state.unsupported_features,
-                );
+                )?;
                 continue;
             }
             Definition::PartialDictionary(_) => {
@@ -327,7 +328,7 @@ pub fn webidl_to_wit(
                     n.identifier.0,
                     "partial namespace",
                     &state.unsupported_features,
-                );
+                )?;
                 continue;
             }
             Definition::IncludesStatement(mixin) => {
@@ -355,7 +356,7 @@ pub fn webidl_to_wit(
                     i.lhs_identifier.0,
                     "implements",
                     &state.unsupported_features,
-                );
+                )?;
                 continue;
             }
             Definition::Typedef(wi_type) => {
@@ -376,7 +377,7 @@ pub fn webidl_to_wit(
                             wi_interface.identifier.0,
                             "singleton inheritance",
                             &state.unsupported_features,
-                        );
+                        )?;
                     }
                 } else {
                     let resource = wit_encoder::Resource::empty();
@@ -437,14 +438,11 @@ pub fn webidl_to_wit(
     }
 
     for name in partial_dictionary_members.keys() {
-        if matches!(state.unsupported_features, HandleUnsupported::Bail) {
-            bail!("No dictionary found for partial dictionary {name}");
-        }
         handle_unsupported(
             name,
             "partial dictionary without its dictionary",
             &state.unsupported_features,
-        );
+        )?;
     }
 
     state.handle_resource_inheritance()?;
@@ -545,7 +543,7 @@ impl State<'_> {
                     }
                 }
                 weedle::interface::InterfaceMember::Iterable(_) => {
-                    handle_unsupported(interface_name, "iterable", &self.unsupported_features);
+                    handle_unsupported(interface_name, "iterable", &self.unsupported_features)?;
                     continue;
                 }
                 weedle::interface::InterfaceMember::AsyncIterable(_) => {
@@ -553,11 +551,11 @@ impl State<'_> {
                         interface_name,
                         "async iterable",
                         &self.unsupported_features,
-                    );
+                    )?;
                     continue;
                 }
                 weedle::interface::InterfaceMember::Maplike(_) => {
-                    handle_unsupported(interface_name, "maplike", &self.unsupported_features);
+                    handle_unsupported(interface_name, "maplike", &self.unsupported_features)?;
                     continue;
                 }
                 weedle::interface::InterfaceMember::Setlike(setlike) => match &mut functions {
@@ -575,7 +573,7 @@ impl State<'_> {
                     }
                 },
                 weedle::interface::InterfaceMember::Stringifier(_) => {
-                    handle_unsupported(interface_name, "stringifier", &self.unsupported_features);
+                    handle_unsupported(interface_name, "stringifier", &self.unsupported_features)?;
                     continue;
                 }
                 weedle::interface::InterfaceMember::Attribute(attr) => {
@@ -768,7 +766,7 @@ impl State<'_> {
                                 func_name,
                                 "different results for overloading",
                                 &self.unsupported_features,
-                            );
+                            )?;
                             functions.clear();
                             continue;
                         }
@@ -812,7 +810,7 @@ impl State<'_> {
                                     func_name,
                                     "different results for overloading",
                                     &self.unsupported_features,
-                                );
+                                )?;
                                 functions.clear();
                                 continue;
                             }
