@@ -1,0 +1,26 @@
+package webidl:my-package-idl;
+
+interface my-interface {
+  resource file-system-handle {
+    name: func() -> string;
+  }
+  resource file-system-directory-handle {
+    keys: func() -> tuple<stream<string>, future<result<_, string>>>;
+    values: func() -> tuple<stream<file-system-handle>, future<result<_, string>>>;
+    entries: func() -> tuple<stream<tuple<string, file-system-handle>>, future<result<_, string>>>;
+    resolve: async func(possible-descendant: borrow<file-system-handle>) -> option<list<string>>;
+    name: func() -> string;
+  }
+  record change {
+    handle: borrow<file-system-handle>,
+  }
+  values: func(after: option<change>) -> tuple<stream<change-owned>, future<result<_, string>>>;
+  resource directory-index {
+    keys: func(root: option<borrow<file-system-handle>>) -> tuple<stream<string>, future<result<_, string>>>;
+    values: func(root: option<borrow<file-system-handle>>) -> tuple<stream<file-system-handle>, future<result<_, string>>>;
+    entries: func(root: option<borrow<file-system-handle>>) -> tuple<stream<tuple<string, file-system-handle>>, future<result<_, string>>>;
+  }
+  record change-owned {
+    handle: file-system-handle,
+  }
+}

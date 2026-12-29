@@ -1,0 +1,3 @@
+interface DirectoryFeed {
+    async_iterable<USVString>(USVString path);
+};
