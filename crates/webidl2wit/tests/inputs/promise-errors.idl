@@ -1,0 +1,25 @@
+interface FileSystemHandle {};
+
+dictionary Entry {
+    required FileSystemHandle handle;
+};
+
+interface Directory {
+    Promise<Entry> resolve(Entry start);
+    Promise<undefined> removeEntry(USVString name);
+    Promise<boolean> unchanged();
+    undefined close();
+};
+
+interface ChildDirectory : Directory {};
+
+interface SpeechRecognition {
+    static Promise<boolean> install();
+};
+
+interface Picker {
+    Promise<sequence<FileSystemHandle>> openFiles();
+};
+
+enum PickerError { "cancelled", "not-allowed" };
+enum AccessError { "not-found", "resource-limit" };

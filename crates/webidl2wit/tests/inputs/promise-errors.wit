@@ -1,0 +1,36 @@
+package webidl:my-package-idl;
+
+interface my-interface {
+  resource file-system-handle {
+  }
+  record entry {
+    handle: borrow<file-system-handle>,
+  }
+  resource directory {
+    resolve: async func(start: entry) -> result<entry-owned, access-error>;
+    remove-entry: async func(name: string) -> result<_, access-error>;
+    unchanged: async func() -> bool;
+    close: func();
+  }
+  resource child-directory {
+    resolve: async func(start: entry) -> result<entry-owned, access-error>;
+    remove-entry: async func(name: string) -> result<_, access-error>;
+    unchanged: async func() -> bool;
+    close: func();
+  }
+  resource speech-recognition {
+    install: static async func() -> result<bool, access-error>;
+  }
+  open-files: async func() -> result<list<file-system-handle>, picker-error>;
+  enum picker-error {
+    cancelled,
+    not-allowed,
+  }
+  enum access-error {
+    not-found,
+    resource-limit,
+  }
+  record entry-owned {
+    handle: file-system-handle,
+  }
+}

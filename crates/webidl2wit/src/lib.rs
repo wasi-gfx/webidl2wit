@@ -10,8 +10,13 @@
 
 mod borrow_params;
 mod custom_resources;
+mod errors;
 mod translations;
 mod types_;
 
-pub use translations::{webidl_to_wit, ConversionOptions, HandleUnsupported, ResourceInheritance};
+pub use errors::ErrorMapping;
+pub use translations::{
+    webidl_to_wit, webidl_to_wit_with_errors, ConversionOptions, HandleUnsupported,
+    ResourceInheritance,
+};
 pub use wit_encoder::{Ident, PackageName};

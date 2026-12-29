@@ -1,6 +1,6 @@
 use similar_asserts::assert_eq;
 use std::{fs, path::Path};
-use webidl2wit::{ConversionOptions, HandleUnsupported, ResourceInheritance};
+use webidl2wit::{ConversionOptions, ErrorMapping, HandleUnsupported, ResourceInheritance};
 
 fn assert_wit_parses(path: &str) {
     let mut resolve = wit_parser::Resolve::new();
@@ -216,4 +216,64 @@ fn unknown_parent_is_an_error_when_bailing() {
     let webidl_ast = weedle::parse(&webidl_input).unwrap();
     let result = webidl2wit::webidl_to_wit(webidl_ast, Default::default());
     assert!(result.is_err());
+}
+
+#[test]
+fn promise_errors() {
+    use ErrorMapping::Promise;
+    let input = fs::read_to_string("./tests/inputs/promise-errors.idl").unwrap();
+    let ast = weedle::parse(&input).unwrap();
+    let opts = ConversionOptions {
+        singleton_interface: Some("Picker".into()),
+        resource_inheritance: ResourceInheritance::DuplicateMethods,
+        ..Default::default()
+    };
+    let mappings = [
+        Promise {
+            resource: Some("directory"),
+            operation: "resolve",
+            error: "access-error",
+        },
+        Promise {
+            resource: Some("directory"),
+            operation: "remove-entry",
+            error: "access-error",
+        },
+        Promise {
+            resource: Some("speech-recognition"),
+            operation: "install",
+            error: "access-error",
+        },
+        Promise {
+            resource: None,
+            operation: "open-files",
+            error: "picker-error",
+        },
+    ];
+    let wit = webidl2wit::webidl_to_wit_with_errors(ast, opts, &mappings).unwrap();
+    assert_wit_parses("promise-errors");
+    assert_eq!(
+        fs::read_to_string("./tests/inputs/promise-errors.wit").unwrap(),
+        wit.to_string()
+    );
+}
+
+#[test]
+fn rejects_stale_or_invalid_promise_mappings() {
+    let input = fs::read_to_string("./tests/inputs/promise-errors.idl").unwrap();
+    let rule = |operation, error| ErrorMapping::Promise {
+        resource: Some("directory"),
+        operation,
+        error,
+    };
+    let valid = rule("resolve", "access-error");
+    for mappings in [
+        vec![rule("close", "access-error")],
+        vec![rule("missing", "access-error")],
+        vec![rule("resolve", "entry")],
+        vec![valid, valid],
+    ] {
+        let ast = weedle::parse(&input).unwrap();
+        assert!(webidl2wit::webidl_to_wit_with_errors(ast, Default::default(), &mappings).is_err());
+    }
 }

@@ -155,8 +155,17 @@ fn unknown_parent(
 }
 
 pub fn webidl_to_wit(
+    webidl: WebIdlDefinitions,
+    options: ConversionOptions,
+) -> anyhow::Result<wit_encoder::Package> {
+    webidl_to_wit_with_errors(webidl, options, &[])
+}
+
+/// Convert WebIDL with explicit, host-selected error enums. See [crate::ErrorMapping].
+pub fn webidl_to_wit_with_errors(
     mut webidl: WebIdlDefinitions,
     options: ConversionOptions,
+    errors: &[crate::ErrorMapping<'_>],
 ) -> anyhow::Result<wit_encoder::Package> {
     let mut prepent = Vec::new();
     prepent.extend(options.phantom_interface.into_iter().map(|name| {
@@ -425,6 +434,7 @@ pub fn webidl_to_wit(
         }
     }
 
+    crate::errors::apply(&mut state.interface, errors)?;
     state.handle_resource_inheritance()?;
     let records_missing_parent = state.handle_record_inheritance()?;
     state.fill_empty_records(&records_missing_parent);
