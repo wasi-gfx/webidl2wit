@@ -60,6 +60,17 @@ fn resource() {
 }
 
 #[test]
+fn maplike() {
+    compare(
+        "maplike",
+        ConversionOptions {
+            singleton_interface: Some("Registry".into()),
+            ..Default::default()
+        },
+    );
+}
+
+#[test]
 fn record() {
     compare("record", Default::default());
 }
@@ -103,17 +114,6 @@ fn webgpu() {
                 "OffscreenCanvas".into(),
             ],
             resource_inheritance: ResourceInheritance::DuplicateMethods,
-            ..Default::default()
-        },
-    );
-}
-
-#[test]
-fn maplike() {
-    compare(
-        "maplike",
-        ConversionOptions {
-            singleton_interface: Some("Registry".into()),
             ..Default::default()
         },
     );

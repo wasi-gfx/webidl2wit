@@ -25,6 +25,12 @@ cargo install webidl2wit-cli
 
 ## Type conversions
 
+Maplike interfaces keep their identity. Use `size`, `has`, and `get` for direct
+access, or `keys`, `values`, and `entries` for snapshots in iteration order.
+A missing key returns `none`; a present nullable value can be `some(none)`.
+The default `set` mutates in place without returning a second handle. JavaScript
+iterator objects and callback-based `forEach` aren't generated.
+
 This section lists the type conversions between WebIDL and WIT, as implemented by `webidl2wit`:
 
 | WebIDL type                     | wit type                  |
@@ -73,9 +79,3 @@ This section lists the type conversions between WebIDL and WIT, as implemented b
 | `EventHandler`                  | `stream`                  |
 
 ❓ = Not yet sure how to deal with this type.
-
-Maplike interfaces keep their identity. Use `size`, `has`, and `get` for direct
-access, or `keys`, `values`, and `entries` for snapshots in iteration order.
-A missing key returns `none`; a present nullable value can be `some(none)`.
-The default `set` mutates in place without returning a second handle. JavaScript
-iterator objects and callback-based `forEach` aren't generated.

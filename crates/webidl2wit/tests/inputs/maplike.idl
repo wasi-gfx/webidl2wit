@@ -9,3 +9,10 @@ interface Cache {
 interface Registry {
   maplike<DOMString, double?>;
 };
+
+typedef (AudioParam or DOMString) Setting;
+interface Settings {
+  undefined clear();
+  maplike<DOMString, Setting>;
+  undefined set(DOMString name, Setting setting);
+};
