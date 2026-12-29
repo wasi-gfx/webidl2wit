@@ -217,3 +217,16 @@ fn unknown_parent_is_an_error_when_bailing() {
     let result = webidl2wit::webidl_to_wit(webidl_ast, Default::default());
     assert!(result.is_err());
 }
+
+#[test]
+fn skipped_callback() {
+    for unsupported_features in [HandleUnsupported::Skip, HandleUnsupported::Warn] {
+        compare(
+            "skipped-callback",
+            ConversionOptions {
+                unsupported_features,
+                ..Default::default()
+            },
+        );
+    }
+}

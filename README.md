@@ -54,7 +54,7 @@ This section lists the type conversions between WebIDL and WIT, as implemented b
 | `callback interface`            | ❓                        |
 | `dictionary`                    | `record`                  |
 | `enum`                          | `enum`                    |
-| `callback`                      | `func`                    |
+| `callback`                      | ❓                        |
 | `constructor`                   | `constructor`             |
 | `T?` (optional)                 | `option<T>`               |
 | `sequence<T>`                   | `list<T>`                 |
@@ -75,3 +75,8 @@ This section lists the type conversions between WebIDL and WIT, as implemented b
 | `EventHandler`                  | `stream`                  |
 
 ❓ = Not yet sure how to deal with this type.
+
+In `Skip` and `Warn` modes, callback declarations and typedefs that depend on
+them are omitted, along with members that would refer to them. Trailing
+optional callback arguments can be left out (for example, the promise form
+of `decodeAudioData`). This does not implement callback invocation.
