@@ -1078,6 +1078,14 @@ impl State<'_> {
                     ResourceInheritance::DuplicateMethods | ResourceInheritance::Both
                 ) {
                     for parent_func in parent_funcs {
+                        // A fallible constructor returns its declaring resource,
+                        // never an instance of a derived resource.
+                        if matches!(
+                            parent_func.kind(),
+                            wit_encoder::ResourceFuncKind::Constructor(Some(_))
+                        ) {
+                            continue;
+                        }
                         if !func_names.contains(func_name(parent_func)) {
                             func_names.insert(func_name(parent_func).to_string());
                             child_funcs.push(parent_func.clone());

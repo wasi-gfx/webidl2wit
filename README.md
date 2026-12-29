@@ -99,3 +99,12 @@ resource, not on each derived resource. Missing, duplicate, or non-async
 targets and unknown error enums are conversion errors even in skip mode.
 The host supplies the exception-to-case mapping. Promise-valued attributes,
 unselected operations, `webidl_to_wit`, and the CLI keep their existing ABI.
+
+### Fallible resource constructors
+
+`ErrorMapping::Constructor { resource: "audio-context", error: "audio-error" }`
+opts into `constructor() -> result<audio-context, audio-error>`. This requires
+a WIT consumer supporting fallible constructors. Success returns the newly
+owned resource; failure returns only the named enum. Construction remains
+synchronous. The policy does not infer failures from WebIDL attributes, add
+a second factory call, or apply a parent's constructor to derived types.

@@ -277,3 +277,50 @@ fn rejects_stale_or_invalid_promise_mappings() {
         assert!(webidl2wit::webidl_to_wit_with_errors(ast, Default::default(), &mappings).is_err());
     }
 }
+
+#[test]
+fn constructor_errors() {
+    let input = fs::read_to_string("./tests/inputs/constructor-errors.idl").unwrap();
+    let ast = weedle::parse(&input).unwrap();
+    let opts = ConversionOptions {
+        resource_inheritance: ResourceInheritance::DuplicateMethods,
+        ..Default::default()
+    };
+    let mappings = [
+        ErrorMapping::Constructor {
+            resource: "audio-context",
+            error: "audio-error",
+        },
+        ErrorMapping::Constructor {
+            resource: "audio-worklet-node",
+            error: "audio-error",
+        },
+        ErrorMapping::Promise {
+            resource: Some("audio-context"),
+            operation: "resume",
+            error: "audio-error",
+        },
+    ];
+    let wit = webidl2wit::webidl_to_wit_with_errors(ast, opts, &mappings).unwrap();
+    assert_wit_parses("constructor-errors");
+    assert_eq!(
+        fs::read_to_string("./tests/inputs/constructor-errors.wit").unwrap(),
+        wit.to_string()
+    );
+}
+
+#[test]
+fn rejects_missing_and_duplicate_constructors() {
+    let input = fs::read_to_string("./tests/inputs/constructor-errors.idl").unwrap();
+    let rule = |resource| ErrorMapping::Constructor {
+        resource,
+        error: "audio-error",
+    };
+    for mappings in [
+        vec![rule("offline-node")],
+        vec![rule("audio-context"), rule("audio-context")],
+    ] {
+        let ast = weedle::parse(&input).unwrap();
+        assert!(webidl2wit::webidl_to_wit_with_errors(ast, Default::default(), &mappings).is_err());
+    }
+}
