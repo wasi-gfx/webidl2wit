@@ -437,6 +437,8 @@ pub fn webidl_to_wit(
         }
     }
 
+    state.handle_resource_inheritance()?;
+
     for name in partial_dictionary_members.keys() {
         handle_unsupported(
             name,
@@ -444,8 +446,6 @@ pub fn webidl_to_wit(
             &state.unsupported_features,
         )?;
     }
-
-    state.handle_resource_inheritance()?;
     let records_missing_parent = state.handle_record_inheritance()?;
     state.fill_empty_records(&records_missing_parent);
 
