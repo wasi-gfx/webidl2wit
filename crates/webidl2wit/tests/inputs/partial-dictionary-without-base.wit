@@ -1,0 +1,7 @@
+package webidl:my-package-idl;
+
+interface my-interface {
+  record present {
+    count: s32,
+  }
+}

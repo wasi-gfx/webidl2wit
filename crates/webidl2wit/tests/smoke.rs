@@ -70,6 +70,30 @@ fn empty_dictionary() {
 }
 
 #[test]
+fn partial_dictionary() {
+    compare("partial-dictionary", Default::default());
+}
+
+#[test]
+fn partial_dictionary_without_base() {
+    let path = "partial-dictionary-without-base";
+    let input = fs::read_to_string(format!("./tests/inputs/{path}.idl")).unwrap();
+    let ast = weedle::parse(&input).unwrap();
+    let err = webidl2wit::webidl_to_wit(ast, Default::default()).unwrap_err();
+    assert!(err.to_string().contains("Missing"));
+
+    for unsupported_features in [HandleUnsupported::Skip, HandleUnsupported::Warn] {
+        compare(
+            path,
+            ConversionOptions {
+                unsupported_features,
+                ..Default::default()
+            },
+        );
+    }
+}
+
+#[test]
 fn type_() {
     compare("type", Default::default());
 }

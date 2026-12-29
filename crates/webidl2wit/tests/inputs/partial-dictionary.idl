@@ -1,0 +1,27 @@
+dictionary Options {
+    boolean enabled = false;
+};
+
+partial dictionary Options {
+    DOMString label;
+};
+
+// Declared before its dictionary.
+partial dictionary Later {
+    long priority;
+};
+
+dictionary Later {
+    required DOMString name;
+};
+
+partial dictionary Later {
+    boolean active;
+};
+
+dictionary Child : Later {};
+
+dictionary Empty {};
+partial dictionary Empty {
+    DOMString extension;
+};

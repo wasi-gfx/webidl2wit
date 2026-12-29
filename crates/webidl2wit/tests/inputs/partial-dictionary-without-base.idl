@@ -1,0 +1,7 @@
+partial dictionary Missing {
+    long value;
+};
+
+dictionary Present {
+    required long count;
+};
