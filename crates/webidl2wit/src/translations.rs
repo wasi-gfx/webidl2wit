@@ -526,13 +526,54 @@ impl State<'_> {
                     handle_unsupported(interface_name, "iterable", &self.unsupported_features);
                     continue;
                 }
-                weedle::interface::InterfaceMember::AsyncIterable(_) => {
-                    handle_unsupported(
-                        interface_name,
-                        "async iterable",
-                        &self.unsupported_features,
-                    );
-                    continue;
+                weedle::interface::InterfaceMember::AsyncIterable(iterable) => {
+                    use weedle::interface::AsyncIterableInterfaceMember;
+                    use wit_encoder::Type;
+                    let (args, accessors) = match iterable {
+                        AsyncIterableInterfaceMember::Single(single) => {
+                            let value = self.wi2w_type(&single.generics.body.type_, false)?;
+                            (&single.args, vec![("values", value)])
+                        }
+                        AsyncIterableInterfaceMember::Double(double) => {
+                            let key = self.wi2w_type(&double.generics.body.0.type_, false)?;
+                            let value = self.wi2w_type(&double.generics.body.2.type_, false)?;
+                            (
+                                &double.args,
+                                vec![
+                                    ("keys", key.clone()),
+                                    ("values", value.clone()),
+                                    ("entries", Type::tuple([key, value])),
+                                ],
+                            )
+                        }
+                    };
+                    let params = match args {
+                        Some(args) => self.function_args(&args.body)?,
+                        None => wit_encoder::Params::empty(),
+                    };
+                    for (name, item) in accessors {
+                        let name = Ident::new(name);
+                        // Opening an iterator is synchronous. A rejected next() must
+                        // be distinguishable from clean EOF, even after partial output.
+                        let result = Type::tuple([
+                            Type::stream(Some(item)),
+                            Type::future(Some(Type::result_err(Type::String))),
+                        ]);
+                        match &mut functions {
+                            Funcs::Standalone(functions) => {
+                                let mut function = StandaloneFunc::new(name.clone(), false);
+                                function.set_params(params.clone());
+                                function.set_result(Some(result));
+                                functions.insert(name, vec![function]);
+                            }
+                            Funcs::Resource(functions) => {
+                                let mut function = ResourceFunc::method(name.clone(), false);
+                                function.set_params(params.clone());
+                                function.set_result(Some(result));
+                                functions.insert(name, vec![function]);
+                            }
+                        }
+                    }
                 }
                 weedle::interface::InterfaceMember::Maplike(_) => {
                     handle_unsupported(interface_name, "maplike", &self.unsupported_features);

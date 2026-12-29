@@ -28,6 +28,18 @@ fn observable_array() {
 }
 
 #[test]
+fn async_iterable() {
+    compare(
+        "async-iterable",
+        ConversionOptions {
+            resource_inheritance: ResourceInheritance::DuplicateMethods,
+            singleton_interface: Some("ChangeFeed".into()),
+            ..Default::default()
+        },
+    );
+}
+
+#[test]
 fn enum_() {
     compare("enum", Default::default());
 }

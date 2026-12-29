@@ -1,0 +1,20 @@
+interface FileSystemHandle {
+    readonly attribute USVString name;
+};
+
+interface FileSystemDirectoryHandle : FileSystemHandle {
+    async_iterable<USVString, FileSystemHandle>;
+    Promise<sequence<USVString>?> resolve(FileSystemHandle possibleDescendant);
+};
+
+dictionary Change {
+    required FileSystemHandle handle;
+};
+
+interface ChangeFeed {
+    async_iterable<Change>(optional Change after);
+};
+
+interface DirectoryIndex {
+    async iterable<USVString, FileSystemHandle>(optional FileSystemHandle root);
+};

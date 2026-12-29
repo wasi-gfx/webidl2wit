@@ -64,6 +64,7 @@ This section lists the type conversions between WebIDL and WIT, as implemented b
 | Buffer types (e.g. `Int8Array`) | A custom resource         |
 | `FrozenArray<T>`                | `list<T>`                 |
 | `ObservableArray<T>`            | `list<T>` snapshot        |
+| `async_iterable`                | Streaming accessors       |
 | `setlike<T>`                    | Add set methods           |
 | `maplike<K, V>`                 | `map<K, V>`               |
 | `namespace`                     | `resource` or `interface` |
@@ -76,3 +77,11 @@ This section lists the type conversions between WebIDL and WIT, as implemented b
 An `ObservableArray<T>` getter returns a snapshot. Assign the replacement list
 through the setter on writable attributes; editing a local list does not mutate
 the host array. The host implements any Web IDL set/delete steps on assignment.
+
+An `async_iterable<V>` provides `values`; `async_iterable<K, V>` also provides
+`keys` and `entries` (key/value tuples). Each call accepts the declared iterator
+arguments and returns `tuple<stream<T>, future<result<_, string>>>`. Drain the
+stream, then check the future: `ok` means normal completion and `err` reports a
+rejected iteration, even after some items arrived. Hosts should stop producing
+when the reader drops the stream. The error string is a diagnostic, not a
+serialized JavaScript exception.
